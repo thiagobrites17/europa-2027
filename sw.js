@@ -1,5 +1,5 @@
 // Service worker: deixa o app e os mapas funcionando sem internet.
-const V = 'eu27-v4';
+const V = 'eu27-v5';
 const SHELL = ['./', './index.html', './app.js', './config.js', './style.css', './cover.js', './cover-geo.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const CDN = /^https:\/\/(unpkg\.com|cdnjs\.cloudflare\.com|www\.gstatic\.com\/firebasejs|fonts\.(googleapis|gstatic)\.com)\//;
 const TILES = /^https:\/\/tiles\.openfreemap\.org\//;
@@ -27,7 +27,8 @@ self.addEventListener('fetch', e => {
   }
   // Arquivos do próprio app: rede primeiro (pega atualizações), cópia guardada se offline.
   if (new URL(u).origin === location.origin) {
-    e.respondWith(fetch(e.request).then(r => {
+    // no-cache: sempre confere com o servidor se há versão nova (evita o cache de 10 min do GitHub Pages)
+    e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(r => {
       if (r.ok) caches.open(V).then(c => c.put(e.request, r.clone()));
       return r;
     }).catch(() => caches.match(e.request).then(h => h || caches.match('./index.html'))));
