@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Europa 2027</title>
+<meta name="theme-color" content="#1f3bb3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- Tela de login -->
+<section id="login" class="login" hidden>
+  <div>
+    <h1>Europa 2027</h1>
+    <p>Barcelona · Girona · Florença · Milão · Como · Zermatt · Blausee · Dublin</p>
+    <button class="btn pri big" id="btnLogin">Entrar com Google</button>
+    <p class="err" id="loginErr"></p>
+  </div>
+</section>
+
+<!-- App -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="topin">
+      <div>
+        <small id="topSub">Europa 2027</small>
+        <h1 id="topTitle">Roteiro</h1>
+      </div>
+      <div class="chips">
+        <span class="chip" id="chipCount"></span>
+        <span class="chip" id="chipSaldo"></span>
+      </div>
+    </div>
+    <div class="days" id="days" aria-label="Dias da viagem"></div>
+  </header>
+
+  <main>
+    <!-- Roteiro -->
+    <section id="v-roteiro" class="view">
+      <div class="dayhead">
+        <div><small id="dsub"></small><h2 id="dtitle"></h2></div>
+        <button class="btn pri" id="additem">+ Atividade</button>
+      </div>
+      <div class="nextcard" id="nextcard" hidden></div>
+      <ol class="tl" id="tl"></ol>
+    </section>
+
+    <!-- Mapa -->
+    <section id="v-mapa" class="view mapview" hidden>
+      <div id="map"></div>
+      <div class="mapbar" id="mapbar">
+        <button class="btn" id="btnRotaDia">Rota a pé do dia</button>
+        <button class="btn" id="btnLoc" aria-pressed="false">◎ Minha localização</button>
+      </div>
+      <div class="legs" id="legs" hidden></div>
+      <!-- Painel de navegação -->
+      <div class="nav" id="nav" hidden>
+        <div class="navtop">
+          <div class="arrow" id="navArrow">↑</div>
+          <div><b id="navInstr">Calculando rota…</b><span id="navDist"></span></div>
+        </div>
+        <div class="navbot">
+          <div><b id="navLeft">—</b><span id="navEta"></span></div>
+          <div class="navbtns">
+            <button class="btn" id="navVoice" aria-pressed="true">🔊</button>
+            <a class="btn" id="navGmaps" target="_blank" rel="noopener">Google Maps</a>
+            <a class="btn" id="navWaze" target="_blank" rel="noopener">Waze</a>
+            <button class="btn pri" id="navStop">Encerrar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gastos -->
+    <section id="v-gastos" class="view" hidden>
+      <div class="gk">
+        <div class="hl"><b id="g-saldo">—</b><span>saldo na conta global C6</span></div>
+        <div><b id="g-total">—</b><span>gasto total</span></div>
+        <div><b id="g-brl">—</b><span>em reais</span></div>
+        <div><b id="g-dia">—</b><span>média por dia</span></div>
+      </div>
+      <h3>Lançar gasto</h3>
+      <form class="f" id="fg">
+        <label>Valor<input id="gv" type="number" step="0.01" min="0" inputmode="decimal" required></label>
+        <label>Moeda<select id="gm"><option>EUR</option><option>CHF</option><option>BRL</option></select></label>
+        <label class="full">Descrição<input id="gd" placeholder="Ex.: almoço na Boqueria" required></label>
+        <label>Categoria<select id="gc"><option>Comida</option><option>Transporte</option><option>Passeios</option><option>Hospedagem</option><option>Compras</option><option>Outros</option></select></label>
+        <label>Pago com<select id="gp"><option>Conta global C6</option><option>Dinheiro</option><option>Cartão de crédito</option></select></label>
+        <label>Data<input id="gdt" type="date"></label>
+        <label>Debitado em EUR (se CHF)<input id="geur" type="number" step="0.01" min="0" inputmode="decimal" placeholder="opcional"></label>
+        <div class="full"><button class="btn pri" type="submit">Salvar gasto</button></div>
+      </form>
+      <h3>Por categoria</h3>
+      <div class="bars" id="gbars"></div>
+      <h3>Por cidade</h3>
+      <div class="bars" id="gcity"></div>
+      <h3>Lançamentos</h3>
+      <ul class="glist" id="glist"></ul>
+      <h3>Recargas da conta global</h3>
+      <form class="f" id="fr">
+        <label>Euros recebidos<input id="re" type="number" step="0.01" min="0" inputmode="decimal" required></label>
+        <label>Reais pagos<input id="rb" type="number" step="0.01" min="0" inputmode="decimal"></label>
+        <label>Data<input id="rd" type="date"></label>
+        <div style="align-self:end"><button class="btn blue" type="submit">Salvar recarga</button></div>
+      </form>
+      <ul class="glist" id="rlist"></ul>
+      <p class="note" id="rplan"></p>
+    </section>
+
+    <!-- Mais -->
+    <section id="v-mais" class="view" hidden>
+      <div class="cards">
+        <div class="card">
+          <h3>Mapas sem internet</h3>
+          <p>Baixa os mapas de todas as cidades da viagem para o celular. Faça isso no Wi-Fi do hotel ou de casa, antes de viajar.</p>
+          <button class="btn blue" id="btnOffline">Baixar mapas</button>
+          <p class="note" id="offMsg"></p>
+        </div>
+        <div class="card">
+          <h3>Excel</h3>
+          <p>Baixa a planilha com Roteiro, Gastos e Recargas. Ou envie uma planilha (ou o arquivo de importação) para atualizar o app.</p>
+          <button class="btn blue" id="btnExp">Baixar Excel</button>
+          <p style="margin-top:14px"><input type="file" id="imp" accept=".xlsx,.xlsm,.json"></p>
+          <p class="note" id="impMsg"></p>
+          <div id="impOk" hidden><button class="btn pri" id="impGo">Aplicar no app</button></div>
+        </div>
+        <div class="card">
+          <h3>Cotações de referência</h3>
+          <form class="f" id="fx">
+            <label>1 CHF = ? EUR<input id="xchf" type="number" step="0.0001" inputmode="decimal"></label>
+            <label>1 EUR = ? R$<input id="xbrl" type="number" step="0.01" inputmode="decimal"></label>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Conta</h3>
+          <p id="who"></p>
+          <p class="note" id="syncState"></p>
+          <button class="btn" id="btnOut">Sair</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" role="tablist">
+    <button role="tab" data-v="roteiro" aria-selected="true"><i>☰</i>Roteiro</button>
+    <button role="tab" data-v="mapa" aria-selected="false"><i>⌖</i>Mapa</button>
+    <button role="tab" data-v="gastos" aria-selected="false"><i>€</i>Gastos</button>
+    <button role="tab" data-v="mais" aria-selected="false"><i>⋯</i>Mais</button>
+  </nav>
+</div>
+
+<dialog id="dlg">
+  <form id="fi" method="dialog">
+    <h3 id="fititle">Atividade</h3>
+    <label>Início<input id="fh" type="time" required></label>
+    <label>Fim (opcional)<input id="ff" type="time"></label>
+    <label class="full">Atividade<input id="ft" required></label>
+    <label>Tipo<select id="fc"><option value="turismo">Passeio</option><option value="comida">Comida</option><option value="viagem">Voo / trem / barco</option><option value="desloc">Deslocamento</option><option value="hotel">Hotel</option><option value="livre">Livre / espera</option></select></label>
+    <label>Local (link do Google Maps ou "lat, lng")<input id="fl" placeholder="41.4036, 2.1744"></label>
+    <label class="full">Notas<textarea id="fn" rows="3"></textarea></label>
+    <div class="acts">
+      <button type="button" class="btn" id="fdel">Excluir</button>
+      <span><button type="button" class="btn" id="fcancel">Cancelar</button> <button type="submit" class="btn pri">Salvar</button></span>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
