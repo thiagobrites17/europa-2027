@@ -1,5 +1,6 @@
 // Europa 2027 — app de viagem (roteiro, mapa, navegação a pé, gastos)
 import { firebaseConfig, ALLOWED } from './config.js';
+import { drawCover } from './cover.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -406,13 +407,13 @@ let VOICES = [], VOICE = null;
 const isBR = v => /pt[-_]BR/i.test(v.lang);
 function loadVoices() {
   if (!window.speechSynthesis) { $('voiceNote').textContent = 'Este navegador não tem voz.'; $('voiceSel').disabled = $('voiceTest').disabled = true; return; }
-  VOICES = speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => isBR(b) - isBR(a) || a.name.localeCompare(b.name));
+  VOICES = speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => isBR(b) - isBR(a) || /natural|online/i.test(b.name) - /natural|online/i.test(a.name) || a.name.localeCompare(b.name));
   let saved = ''; try { saved = localStorage.getItem('eu27-voice') || ''; } catch { }
-  VOICE = VOICES.find(v => v.voiceURI === saved) || VOICES.find(v => isBR(v) && /google|luciana|francisca|thalita|maria|daniel|antonio|brasil|brazil/i.test(v.name)) || VOICES.find(isBR) || VOICES[0] || null;
+  VOICE = VOICES.find(v => v.voiceURI === saved) || VOICES.find(v => isBR(v) && /francisca|antonio|thalita|natural/i.test(v.name)) || VOICES.find(v => isBR(v) && /google|luciana|felipe|maria|daniel|brasil|brazil/i.test(v.name)) || VOICES.find(isBR) || VOICES[0] || null;
   $('voiceSel').innerHTML = VOICES.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} — ${isBR(v) ? 'Brasil' : /PT$/i.test(v.lang) ? 'Portugal' : esc(v.lang)}</option>`).join('') || '<option>Nenhuma voz em português</option>';
   if (VOICE) $('voiceSel').value = VOICE.voiceURI;
   $('voiceNote').textContent = !VOICES.length ? 'Nenhuma voz em português instalada. Instale "Português (Brasil)" nas configurações de idioma/voz do aparelho.'
-    : !VOICES.some(isBR) ? 'Só há vozes de Portugal neste aparelho. Para ter voz do Brasil, instale "Português (Brasil)" nas configurações de idioma/voz do aparelho.'
+    : !VOICES.some(isBR) ? 'Este navegador só tem vozes de Portugal. No PC, abra o app no Edge (vozes Francisca e Antonio, bem naturais) ou no Chrome (Google português do Brasil) — o Brave não traz essas vozes. No celular: Android → Configurações › Idioma › Saída de texto para voz › Google › Português (Brasil); iPhone → Ajustes › Acessibilidade › Conteúdo Falado › Vozes › Português (Brasil).'
     : VOICES.length + ' vozes em português encontradas.';
 }
 function speak(t) {
@@ -540,7 +541,7 @@ $('impGo').onclick = async () => {
 $('btnOut').onclick = () => Store.logout();
 
 /* ---------------- Início ---------------- */
-function renderAll() { drawTop(); drawDays(); drawDay(); drawGastos(); if (S.view === 'mapa' && !Nav.on) Map_.drawDay(false); }
+function renderAll() { drawCoverNow(); drawTop(); drawDays(); drawDay(); drawGastos(); if (S.view === 'mapa' && !Nav.on) Map_.drawDay(false); }
 function pickSel() { if (S.sel && S.days.some(d => d.date === S.sel)) return; S.sel = S.days.find(d => d.date === today())?.date || S.days[0]?.date || null; }
 
 function showDenied(email) {
@@ -548,6 +549,46 @@ function showDenied(email) {
   $('denied').hidden = false; $('loginErr').textContent = '';
   $('app').hidden = true; $('login').hidden = false;
 }
+/* ---------------- Capa ---------------- */
+const TRIPC = { Barcelona: 'es', Girona: 'es', Madrid: 'es', 'Florença': 'it', 'Milão': 'it', Como: 'it', Zermatt: 'ch', Blausee: 'ch', Genebra: 'ch', Zurique: 'ch', Dublin: 'ie' };
+function stays() {
+  const out = [];
+  S.days.forEach(d => { const l = out.at(-1); if (l && l.city === d.city) l.to = d.date; else out.push({ city: d.city, from: d.date, to: d.date }); });
+  // junta estadias repetidas da mesma cidade (ex.: Barcelona antes e depois de Girona)
+  const by = {}; out.forEach(s => { if (!by[s.city]) by[s.city] = { ...s }; else by[s.city].to = s.to; });
+  return Object.values(by);
+}
+function phase() { const t = today(), f = S.days[0]?.date, l = S.days.at(-1)?.date; return !f ? 'none' : t < f ? 'before' : t > l ? 'after' : 'during'; }
+function showCover() {
+  $('app').hidden = true; $('cover').hidden = false; document.body.classList.remove('navmode');
+  if (location.hash !== '#capa') history.replaceState(null, '', '#capa');
+  drawCoverNow();
+}
+function drawCoverNow() {
+  if ($('cover').hidden) return;
+  const ph = phase(), t = today(), d = S.days.find(x => x.date === t);
+  const cities = new Set(S.days.map(x => x.city).filter(c => TRIPC[c])), ctry = new Set([...cities].map(c => TRIPC[c]));
+  $('cvLine').textContent = S.days.length ? `${ctry.size} países · ${cities.size} cidades · ${S.days.length} dias` : 'Carregando roteiro…';
+  if (S.days.length) $('cvSub').textContent = `${ddmm(S.days[0].date)} a ${ddmm(S.days.at(-1).date)} · ${S.days[0].date.slice(0, 4)}`;
+  let now = '';
+  if (ph === 'before') { const n = Math.round((pd(S.days[0].date) - pd(t)) / 864e5); now = `<small>Faltam</small><b>${n} ${n === 1 ? 'dia' : 'dias'} para embarcar</b>`; $('cvGo').textContent = 'Ver o roteiro →'; }
+  else if (ph === 'during' && d) {
+    const n = Math.round((pd(t) - pd(S.days[0].date)) / 864e5) + 1, nx = sorted(d).find(i => i.h >= nowHM() && !i.ok);
+    now = `<small>Hoje · Dia ${n} · ${esc(d.city)}</small><b>${esc(d.title)}</b>${nx ? `<small style="margin-top:6px">Próximo: ${esc(nx.h)} · ${esc(nx.t)}</small>` : ''}`;
+    $('cvGo').textContent = 'Ir para hoje →';
+  } else if (ph === 'after') { now = '<small>Viagem concluída</small><b>Que viagem! ✈</b>'; $('cvGo').textContent = 'Rever o roteiro →'; }
+  $('cvNow').innerHTML = now;
+  drawCover($('cvMap'), stays(), ph === 'during' ? d?.city : null);
+}
+function enterApp(sel) {
+  $('cover').hidden = true; $('app').hidden = false;
+  if (sel) S.sel = sel; else { S.sel = null; pickSel(); }
+  show('roteiro'); renderAll();
+}
+$('cvGo').onclick = () => enterApp(null);
+$('toCover').onclick = () => showCover();
+$('cvMap').addEventListener('click', e => { const c = e.target.closest('[data-city]')?.dataset.city; if (!c) return; const d = S.days.find(x => x.city === c); if (d) enterApp(d.date); });
+
 async function boot() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
   try { await Store.init(); } catch (e) { $('login').hidden = false; $('loginErr').textContent = 'Sem internet para o primeiro acesso.'; return; }
@@ -559,14 +600,14 @@ async function boot() {
     if (!u) { $('app').hidden = true; $('login').hidden = false; return; }
     if (Store.mode === 'firebase' && !ALLOWED.includes((u.email || '').toLowerCase())) { try { sessionStorage.setItem('eu27-denied', u.email || ''); } catch { } showDenied(u.email); Store.logout(); return; }
     try { sessionStorage.removeItem('eu27-denied'); } catch { } $('denied').hidden = true;
-    S.user = u; $('login').hidden = true; $('app').hidden = false;
+    S.user = u; $('login').hidden = true;
     $('who').textContent = (u.displayName || '') + ' · ' + (u.email || '');
     if (Store.mode === 'local') $('syncState').textContent = 'Modo local: Firebase ainda não configurado — dados só neste aparelho.';
     Store.watch('dias', rows => { S.days = rows.map(d => ({ ...d, date: d.date || d.id, items: (d.items || []).map(x => ({ ...x })) })).sort((a, b) => a.date.localeCompare(b.date)); pickSel(); renderAll(); });
     Store.watch('gastos', rows => { S.gastos = rows; renderAll(); });
     Store.watch('recargas', rows => { S.recargas = rows; renderAll(); });
     Store.watchDoc('config/geral', c => { if (c) { S.cfg = { ...S.cfg, ...c }; drawGastos(); } });
-    const h = location.hash.slice(1); show(['roteiro', 'mapa', 'gastos', 'mais'].includes(h) ? h : 'roteiro');
+    const h = location.hash.slice(1); if (['roteiro', 'mapa', 'gastos', 'mais'].includes(h)) { $('app').hidden = false; show(h); } else showCover();
   });
   setInterval(() => { if (S.view === 'roteiro') drawDay(); drawTop(); }, 60000);
 }

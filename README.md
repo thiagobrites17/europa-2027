@@ -22,6 +22,7 @@
 
 | | Recurso | Detalhes |
 |---|---|---|
+| 🧭 | **Capa ilustrada** | Mapa caricato com figurinhas dos pontos turísticos, bandeiras tremulando e avião/trem animados; destaca onde vocês estão hoje e leva direto para o dia atual. |
 | 🗓️ | **Roteiro dia a dia** | Linha do tempo com horários, tipo de atividade, notas e "feito". Abre sozinho no dia de hoje e mostra a próxima parada. |
 | 🗺️ | **Mapa de ruas** | Pontos numerados do dia, rota a pé completa com distância e tempo de cada trecho. |
 | 🧭 | **Navegação** | Instruções curva a curva em português, com voz, recálculo de rota e previsão de chegada. A pé ou de carro, à sua escolha, com troca durante o trajeto. Atalhos para Waze e Google Maps. |
@@ -76,6 +77,7 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 | `index.html` | Estrutura das telas |
 | `style.css` | Visual (tema claro e escuro) |
 | `app.js` | Toda a lógica: dados, mapa, navegação, gastos, Excel |
+| `cover.js` · `cover-geo.js` | Capa: desenhos do mapa caricato e contornos dos países |
 | `config.js` | Configuração do Firebase e e-mails autorizados |
 | `sw.js` | Funcionamento offline |
 | `manifest.webmanifest` | Instalação como app |
@@ -95,6 +97,7 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 
 | Versão | O que mudou |
 |---|---|
+| **v4** | Capa caricata: mapa com figurinhas dos pontos turísticos (Camp Nou, Duomos, Matterhorn…), bandeiras tremulando e avião/trem animados · botão para o momento atual · voz prefere vozes brasileiras naturais (Edge/Chrome) |
 | **v3** | Pergunta a forma de deslocamento antes de navegar (a pé, carro, transporte público, Waze) · troca de modo durante a navegação · escolha da voz em português do Brasil |
 | **v2** | Aviso claro de login negado · navegação em tela cheia sem sobreposição · rota de carro acima de 3 km · importação reconhece Excel ou JSON |
 | **v1** | Primeira versão: login, roteiro, mapa, navegação a pé, gastos, Excel e modo offline |

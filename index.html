@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <link href="style.css" rel="stylesheet">
 </head>
@@ -28,11 +28,25 @@
   </div>
 </section>
 
+<!-- Capa -->
+<section id="cover" class="cover" hidden>
+  <div class="cvtext">
+    <small id="cvSub">31/03 a 25/04 · 2027</small>
+    <h1>Europa 2027</h1>
+    <p id="cvLine"></p>
+    <div class="cvnow" id="cvNow"></div>
+    <button class="btn pri big" id="cvGo">Ir para hoje →</button>
+    <p class="cvhint">Toque numa cidade do mapa para ver os dias dela.</p>
+  </div>
+  <div class="cvmap"><svg id="cvMap" role="img" aria-label="Mapa ilustrado da viagem: Espanha, Itália, Suíça e Irlanda"></svg></div>
+</section>
+
 <!-- App -->
 <div id="app" hidden>
   <header class="top">
     <div class="topin">
       <div>
+        <button class="tocover" id="toCover" aria-label="Voltar para a capa">‹ Capa</button>
         <small id="topSub">Europa 2027</small>
         <h1 id="topTitle">Roteiro</h1>
       </div>
