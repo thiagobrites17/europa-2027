@@ -136,3 +136,22 @@ dialog .acts{grid-column:1/-1;display:flex;gap:8px;justify-content:space-between
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + var(--sb));background:#14161f;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;font-size:14px;max-width:90vw}
 body.mapmode main{padding:0}
 body.mapmode .top .days{display:flex}
+
+/* login negado */
+.denied{background:#fff;color:#14161f;border-radius:16px;padding:16px 18px;margin:0 auto 16px;max-width:360px;display:grid;gap:8px;text-align:left}
+.denied b{font:700 18px Sora,system-ui,sans-serif;color:#c2361b}
+.denied span{font-size:15px}
+.login .err{background:#ffffff1f;border-radius:10px;padding:8px 12px;color:#fff}
+.login .err:empty{display:none}
+/* navegação: tela cheia, sem cabeçalho nem barra inferior */
+body.navmode .top,body.navmode .tabbar,body.navmode .mapbar,body.navmode .legs{display:none!important}
+body.navmode .mapview{top:0!important}
+body.navmode .maplibregl-ctrl-top-right{margin-top:calc(104px + var(--st))}
+.nav{bottom:0}
+.navhint{pointer-events:auto;background:var(--sand)!important;padding:12px 14px;font-size:14px}
+.navbot{max-height:40vh;overflow:auto}
+@media(min-width:900px){.nav{left:auto;width:440px;right:12px}.navtop{left:auto!important;width:440px;right:12px!important}}
+.navbot{display:grid;grid-template-columns:1fr;gap:10px}
+.navbtns{display:grid;grid-template-columns:48px 1fr 1fr 1fr;gap:6px}
+.navbtns .btn{padding:10px 8px}
+body.navmode .toast{bottom:auto;top:calc(116px + var(--st))}

@@ -264,12 +264,14 @@ const Map_ = {
     this.cbs = new Set(cb ? [cb] : []);
     this.watch = navigator.geolocation.watchPosition(p => {
       this.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, head: p.coords.heading };
-      if (this.m) {
-        if (!this.me) { const el = document.createElement('div'); el.className = 'me'; this.me = new maplibregl.Marker({ element: el }).setLngLat([this.pos.lng, this.pos.lat]).addTo(this.m); }
-        else this.me.setLngLat([this.pos.lng, this.pos.lat]);
-      }
+      this.setMe(this.pos);
       this.cbs.forEach(f => f(this.pos));
     }, e => toast(e.code === 1 ? 'Permita o acesso à localização nas configurações do navegador.' : 'Não consegui pegar sua localização.'), { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+  },
+  setMe(pos) {
+    if (!this.m) return;
+    if (!this.me) { const el = document.createElement('div'); el.className = 'me'; this.me = new maplibregl.Marker({ element: el }).setLngLat([pos.lng, pos.lat]).addTo(this.m); }
+    else this.me.setLngLat([pos.lng, pos.lat]);
   },
   stopGPS() { if (this.watch != null) navigator.geolocation.clearWatch(this.watch); this.watch = null; this.me?.remove(); this.me = null; },
 };
@@ -283,8 +285,8 @@ $('btnLoc').onclick = () => {
 
 /* --- roteamento a pé (Valhalla / OpenStreetMap, gratuito) --- */
 function decode6(s) { let i = 0, lat = 0, lng = 0; const out = []; while (i < s.length) { for (const k of [0, 1]) { let b, sh = 0, r = 0; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); const d = r & 1 ? ~(r >> 1) : r >> 1; if (k) lng += d; else lat += d; } out.push([lng / 1e6, lat / 1e6]); } return out; }
-async function route(locs) {
-  const q = { locations: locs.map(l => ({ lat: l.lat, lon: l.lng })), costing: 'pedestrian', directions_options: { language: 'pt-BR', units: 'kilometers' } };
+async function route(locs, costing = 'pedestrian') {
+  const q = { locations: locs.map(l => ({ lat: l.lat, lon: l.lng })), costing, directions_options: { language: 'pt-BR', units: 'kilometers' } };
   const r = await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)));
   if (!r.ok) throw new Error('rota ' + r.status);
   const j = await r.json();
@@ -298,7 +300,7 @@ const Nav = {
   on: false, dest: null, r: null, step: 0, voice: true, follow: true, lastReroute: 0, spoken: new Set(), wake: null,
   async start(it) {
     if (!hasLL(it)) return;
-    this.on = true; this.dest = it; this.step = 0; this.spoken.clear(); this.follow = true; this.r = null;
+    this.on = true; this.dest = it; this.step = 0; this.spoken.clear(); this.follow = true; this.r = null; this.announced = false; this.far = false; $('navHint').hidden = true;
     document.body.classList.add('navmode'); $('nav').hidden = false; $('mapbar').hidden = true; $('legs').hidden = true;
     $('navInstr').textContent = 'Procurando sua localização…'; $('navDist').textContent = it.t; $('navLeft').textContent = '—'; $('navEta').textContent = '';
     $('navGmaps').href = `https://www.google.com/maps/dir/?api=1&destination=${it.lat},${it.lng}&travelmode=walking`;
@@ -313,7 +315,7 @@ const Nav = {
     Map_.startGPS(this.tick);
   },
   stop() {
-    this.on = false; this.r = null; speechSynthesis?.cancel();
+    this.on = false; this.r = null; window.speechSynthesis?.cancel();
     document.body.classList.remove('navmode'); $('nav').hidden = true; $('mapbar').hidden = false;
     try { this.wake?.release(); } catch { } this.wake = null;
     Map_.cbs?.delete(this.tick);
@@ -324,8 +326,10 @@ const Nav = {
   async reroute(p) {
     this.lastReroute = Date.now();
     try {
-      const r = await route([p, this.dest]);
+      this.mode = hav(p, this.dest) > 3 ? 'auto' : 'pedestrian';
+      const r = await route([p, this.dest], this.mode);
       this.r = { coords: r.coords, man: r.legs[0].man, km: r.km, min: r.min };
+      $('navHint').hidden = false; $('navHint').textContent = this.mode === 'auto' ? '🚗 Rota de carro (destino a mais de 3 km). Para trânsito em tempo real, use o Waze.' : '🚶 Rota a pé';
       this.step = 0; this.spoken.clear();
       Map_.line('navroute', r.coords, '#2f6bff', 7);
       if (!this.announced) { this.say(this.r.man[0]?.verbal_pre_transition_instruction || this.r.man[0]?.instruction); this.announced = true; }
@@ -337,11 +341,17 @@ Nav.tick = async p => {
   if (!Nav.on) return;
   const d = Nav.dest, left = hav(p, d);
   if (left < 0.025) { $('navInstr').textContent = 'Você chegou!'; $('navDist').textContent = d.t; $('navArrow').textContent = '★'; $('navLeft').textContent = '0 m'; if (!Nav.spoken.has('fim')) { Nav.spoken.add('fim'); Nav.say('Você chegou: ' + d.t); } return; }
+  if (left > 300) {
+    $('navArrow').textContent = '✈'; $('navInstr').textContent = 'Você está a ' + km(left) + ' daqui';
+    $('navDist').textContent = d.t; $('navLeft').textContent = km(left); $('navEta').textContent = 'A navegação começa quando você estiver na cidade.';
+    if (Nav.follow) { Nav.follow = false; Map_.m.flyTo({ center: [d.lng, d.lat], zoom: 15 }); }
+    return;
+  }
   if (!Nav.r && Date.now() - Nav.lastReroute > 8000) await Nav.reroute(p);
   if (Nav.r) {
     // ponto da rota mais próximo → saber em que passo estamos e se saímos da rota
     let best = 1e9, bi = 0; Nav.r.coords.forEach((c, i) => { const x = hav(p, { lat: c[1], lng: c[0] }); if (x < best) { best = x; bi = i; } });
-    if (best > 0.04 && Date.now() - Nav.lastReroute > 10000) { $('navInstr').textContent = 'Recalculando…'; Nav.announced = true; await Nav.reroute(p); return; }
+    if (best > (Nav.mode === 'auto' ? 0.08 : 0.04) && Date.now() - Nav.lastReroute > 10000) { $('navInstr').textContent = 'Recalculando…'; Nav.announced = true; await Nav.reroute(p); return; }
     const man = Nav.r.man; let k = 0; man.forEach((m, i) => { if (m.begin_shape_index <= bi) k = i; });
     const nxt = man[k + 1] || man[k];
     const tc = Nav.r.coords[nxt.begin_shape_index] || [d.lng, d.lat];
@@ -349,17 +359,17 @@ Nav.tick = async p => {
     $('navArrow').textContent = ARROWS[nxt.type] || '↑';
     $('navInstr').textContent = nxt.instruction;
     $('navDist').textContent = 'em ' + km(toTurn);
-    if (toTurn < 0.035 && !Nav.spoken.has(k + 1)) { Nav.spoken.add(k + 1); Nav.say(nxt.verbal_pre_transition_instruction || nxt.instruction); }
+    if (toTurn < (Nav.mode === 'auto' ? 0.25 : 0.035) && !Nav.spoken.has(k + 1)) { Nav.spoken.add(k + 1); Nav.say(nxt.verbal_pre_transition_instruction || nxt.instruction); }
     // distância restante pela rota
     let rest = 0; for (let i = bi; i < Nav.r.coords.length - 1; i++) rest += hav({ lat: Nav.r.coords[i][1], lng: Nav.r.coords[i][0] }, { lat: Nav.r.coords[i + 1][1], lng: Nav.r.coords[i + 1][0] });
-    const mn = rest / 4.8 * 60, eta = new Date(Date.now() + mn * 6e4);
+    const mn = Nav.r.km ? rest * Nav.r.min / Nav.r.km : rest / 4.8 * 60, eta = new Date(Date.now() + mn * 6e4);
     $('navLeft').textContent = km(rest) + ' · ' + mins(mn);
     const atraso = d.h && eta.toTimeString().slice(0, 5) > d.h && curDay()?.date === today();
     $('navEta').textContent = 'chegada ~' + eta.toTimeString().slice(0, 5) + (d.h ? ` · atividade às ${d.h}${atraso ? ' — vai atrasar' : ''}` : '');
   } else {
     $('navLeft').textContent = km(left) + ' em linha reta';
   }
-  if (Nav.follow) Map_.m.easeTo({ center: [p.lng, p.lat], zoom: 17, bearing: p.head ?? Map_.m.getBearing(), duration: 600 });
+  if (Nav.follow) Map_.m.easeTo({ center: [p.lng, p.lat], zoom: Nav.mode === 'auto' ? 15.5 : 17, bearing: p.head ?? Map_.m.getBearing(), duration: 600 });
 };
 $('navStop').onclick = () => Nav.stop();
 $('navVoice').onclick = () => { Nav.voice = !Nav.voice; $('navVoice').setAttribute('aria-pressed', Nav.voice); $('navVoice').textContent = Nav.voice ? '🔊' : '🔇'; };
@@ -440,7 +450,8 @@ const toHM = v => { if (v instanceof Date) return String(v.getHours()).padStart(
 $('imp').onchange = async e => {
   const f = e.target.files[0]; if (!f) return; $('impMsg').textContent = 'Lendo…'; $('impOk').hidden = true; pending = null;
   try {
-    if (f.name.endsWith('.json')) {
+    const head = new Uint8Array(await f.slice(0, 2).arrayBuffer());
+    if (!(head[0] === 0x50 && head[1] === 0x4b)) { // não é zip/xlsx → JSON
       const j = JSON.parse(await f.text());
       pending = { dias: j.dias || [], gastos: j.gastos || [], recargas: j.recargas || [], config: j.config || null };
     } else {
@@ -480,13 +491,22 @@ $('btnOut').onclick = () => Store.logout();
 function renderAll() { drawTop(); drawDays(); drawDay(); drawGastos(); if (S.view === 'mapa' && !Nav.on) Map_.drawDay(false); }
 function pickSel() { if (S.sel && S.days.some(d => d.date === S.sel)) return; S.sel = S.days.find(d => d.date === today())?.date || S.days[0]?.date || null; }
 
+function showDenied(email) {
+  $('deniedMsg').textContent = `A conta ${email || ''} não tem permissão para usar este app. Entre com um dos e-mails liberados ou peça ao Thiago para incluir o seu.`;
+  $('denied').hidden = false; $('loginErr').textContent = '';
+  $('app').hidden = true; $('login').hidden = false;
+}
 async function boot() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
   try { await Store.init(); } catch (e) { $('login').hidden = false; $('loginErr').textContent = 'Sem internet para o primeiro acesso.'; return; }
-  $('btnLogin').onclick = () => Store.login().catch(e => $('loginErr').textContent = 'Não entrou: ' + (e.message || e));
+  const loginErr = e => { const c = e.code || ''; $('loginErr').textContent = /popup-closed|cancelled/.test(c) ? 'Login cancelado.' : /popup-blocked/.test(c) ? 'O navegador bloqueou a janela de login. Libere pop-ups para este site e tente de novo.' : /network/.test(c) ? 'Sem internet para entrar.' : /unauthorized-domain/.test(c) ? 'Este endereço não está autorizado no Firebase.' : 'Não entrou: ' + (e.message || c); };
+  $('btnLogin').onclick = () => { $('loginErr').textContent = ''; Store.login().catch(loginErr); };
+  $('btnOther').onclick = () => { $('denied').hidden = true; try { sessionStorage.removeItem('eu27-denied'); } catch { } Store.login().catch(loginErr); };
+  try { const d = sessionStorage.getItem('eu27-denied'); if (d) showDenied(d); } catch { }
   Store.onUser(u => {
     if (!u) { $('app').hidden = true; $('login').hidden = false; return; }
-    if (Store.mode === 'firebase' && !ALLOWED.includes((u.email || '').toLowerCase())) { $('loginErr').textContent = `${u.email} não tem acesso a este app.`; Store.logout(); return; }
+    if (Store.mode === 'firebase' && !ALLOWED.includes((u.email || '').toLowerCase())) { try { sessionStorage.setItem('eu27-denied', u.email || ''); } catch { } showDenied(u.email); Store.logout(); return; }
+    try { sessionStorage.removeItem('eu27-denied'); } catch { } $('denied').hidden = true;
     S.user = u; $('login').hidden = true; $('app').hidden = false;
     $('who').textContent = (u.displayName || '') + ' · ' + (u.email || '');
     if (Store.mode === 'local') $('syncState').textContent = 'Modo local: Firebase ainda não configurado — dados só neste aparelho.';

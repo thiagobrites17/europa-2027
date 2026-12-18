@@ -23,6 +23,7 @@
     <h1>Europa 2027</h1>
     <p>Barcelona · Girona · Florença · Milão · Como · Zermatt · Blausee · Dublin</p>
     <button class="btn pri big" id="btnLogin">Entrar com Google</button>
+    <div class="denied" id="denied" hidden><b>Acesso não autorizado</b><span id="deniedMsg"></span><button class="btn" id="btnOther">Entrar com outra conta</button></div>
     <p class="err" id="loginErr"></p>
   </div>
 </section>
@@ -68,11 +69,12 @@
           <div class="arrow" id="navArrow">↑</div>
           <div><b id="navInstr">Calculando rota…</b><span id="navDist"></span></div>
         </div>
+        <div class="navhint" id="navHint" hidden></div>
         <div class="navbot">
           <div><b id="navLeft">—</b><span id="navEta"></span></div>
           <div class="navbtns">
             <button class="btn" id="navVoice" aria-pressed="true">🔊</button>
-            <a class="btn" id="navGmaps" target="_blank" rel="noopener">Google Maps</a>
+            <a class="btn" id="navGmaps" target="_blank" rel="noopener">G. Maps</a>
             <a class="btn" id="navWaze" target="_blank" rel="noopener">Waze</a>
             <button class="btn pri" id="navStop">Encerrar</button>
           </div>
