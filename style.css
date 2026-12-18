@@ -152,6 +152,17 @@ body.navmode .maplibregl-ctrl-top-right{margin-top:calc(104px + var(--st))}
 .navbot{max-height:40vh;overflow:auto}
 @media(min-width:900px){.nav{left:auto;width:440px;right:12px}.navtop{left:auto!important;width:440px;right:12px!important}}
 .navbot{display:grid;grid-template-columns:1fr;gap:10px}
-.navbtns{display:grid;grid-template-columns:48px 1fr 1fr 1fr;gap:6px}
+.navbtns{display:grid;grid-template-columns:48px 48px 1fr 1fr 1fr;gap:6px}
 .navbtns .btn{padding:10px 8px}
 body.navmode .toast{bottom:auto;top:calc(116px + var(--st))}
+
+/* escolha da forma de deslocamento */
+.mode{display:grid;gap:10px;padding:20px}
+.mode h3{margin:0}
+.mode p{margin:0;color:var(--mute);font-size:14px}
+.mode .opt{justify-content:space-between;border-radius:14px;padding:14px 16px;font-size:17px}
+.mode .opt small{font-weight:500;font-size:13px;color:var(--mute)}
+.mode .opt.rec{outline:2px solid var(--blue)}
+.mode .opt.rec small::after{content:" · recomendado";color:var(--blue2);font-weight:700}
+.mode .opt{display:grid;justify-items:start;justify-content:stretch;gap:2px;text-align:left}
+.navbtns .btn{font-size:14px;padding:10px 6px}

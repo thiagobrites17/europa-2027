@@ -1,5 +1,5 @@
 // Service worker: deixa o app e os mapas funcionando sem internet.
-const V = 'eu27-v2';
+const V = 'eu27-v3';
 const SHELL = ['./', './index.html', './app.js', './config.js', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const CDN = /^https:\/\/(unpkg\.com|cdnjs\.cloudflare\.com|www\.gstatic\.com\/firebasejs|fonts\.(googleapis|gstatic)\.com)\//;
 const TILES = /^https:\/\/tiles\.openfreemap\.org\//;

@@ -165,7 +165,7 @@ function drawDay() {
 
 $('tl').addEventListener('change', e => { const id = e.target.dataset.ok; if (!id) return; const day = curDay(); const it = day.items.find(i => i.id === id); it.ok = e.target.checked; saveDay(day); });
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if (g) { const it = curDay().items.find(i => i.id === g.dataset.go); show('mapa'); Nav.start(it); return; }
+  const g = e.target.closest('[data-go]'); if (g) { const it = curDay().items.find(i => i.id === g.dataset.go); Nav.ask(it); return; }
   const m = e.target.closest('[data-map]'); if (m) { const it = curDay().items.find(i => i.id === m.dataset.map); show('mapa'); Map_.focus(it); return; }
   const ed = e.target.closest('[data-ed]'); if (ed) openItem(ed.dataset.ed);
 });
@@ -298,12 +298,14 @@ async function route(locs, costing = 'pedestrian') {
 const ARROWS = { 0: '↑', 1: '⚑', 2: '⚑', 3: '⚑', 4: '⚑', 5: '⚑', 6: '⚑', 7: '↑', 8: '↑', 9: '↗', 10: '↱', 11: '↱', 12: '↶', 13: '↶', 14: '↰', 15: '↰', 16: '↖', 17: '↑', 18: '↗', 19: '↖', 20: '↗', 21: '↖', 22: '↑', 23: '↗', 24: '↖', 25: '↑', 26: '⟳', 27: '⟳' };
 const Nav = {
   on: false, dest: null, r: null, step: 0, voice: true, follow: true, lastReroute: 0, spoken: new Set(), wake: null,
-  async start(it) {
+  async start(it, mode = 'pedestrian') {
+    this.mode = mode;
     if (!hasLL(it)) return;
     this.on = true; this.dest = it; this.step = 0; this.spoken.clear(); this.follow = true; this.r = null; this.announced = false; this.far = false; $('navHint').hidden = true;
     document.body.classList.add('navmode'); $('nav').hidden = false; $('mapbar').hidden = true; $('legs').hidden = true;
     $('navInstr').textContent = 'Procurando sua localização…'; $('navDist').textContent = it.t; $('navLeft').textContent = '—'; $('navEta').textContent = '';
-    $('navGmaps').href = `https://www.google.com/maps/dir/?api=1&destination=${it.lat},${it.lng}&travelmode=walking`;
+    $('navGmaps').href = `https://www.google.com/maps/dir/?api=1&destination=${it.lat},${it.lng}&travelmode=${mode === 'auto' ? 'driving' : 'walking'}`;
+    $('navMode').textContent = mode === 'auto' ? '🚗' : '🚶';
     $('navWaze').href = `https://waze.com/ul?ll=${it.lat},${it.lng}&navigate=yes`;
     Map_.open();
     const wait = () => new Promise(ok => { if (Map_.ready) ok(); else Map_.m.once('load', ok); });
@@ -322,14 +324,13 @@ const Nav = {
     if ($('btnLoc').getAttribute('aria-pressed') !== 'true') Map_.stopGPS();
     Map_.open(); Map_.drawDay(true);
   },
-  say(t) { if (!this.voice || !window.speechSynthesis || !t) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; speechSynthesis.cancel(); speechSynthesis.speak(u); },
+  say(t) { if (!this.voice || !t) return; speak(t); },
   async reroute(p) {
     this.lastReroute = Date.now();
     try {
-      this.mode = hav(p, this.dest) > 3 ? 'auto' : 'pedestrian';
       const r = await route([p, this.dest], this.mode);
       this.r = { coords: r.coords, man: r.legs[0].man, km: r.km, min: r.min };
-      $('navHint').hidden = false; $('navHint').textContent = this.mode === 'auto' ? '🚗 Rota de carro (destino a mais de 3 km). Para trânsito em tempo real, use o Waze.' : '🚶 Rota a pé';
+      $('navHint').hidden = false; $('navHint').textContent = this.mode === 'auto' ? '🚗 De carro. Para trânsito em tempo real, use o Waze.' : '🚶 A pé';
       this.step = 0; this.spoken.clear();
       Map_.line('navroute', r.coords, '#2f6bff', 7);
       if (!this.announced) { this.say(this.r.man[0]?.verbal_pre_transition_instruction || this.r.man[0]?.instruction); this.announced = true; }
@@ -372,6 +373,57 @@ Nav.tick = async p => {
   if (Nav.follow) Map_.m.easeTo({ center: [p.lng, p.lat], zoom: Nav.mode === 'auto' ? 15.5 : 17, bearing: p.head ?? Map_.m.getBearing(), duration: 600 });
 };
 $('navStop').onclick = () => Nav.stop();
+$('navMode').onclick = () => {
+  Nav.mode = Nav.mode === 'auto' ? 'pedestrian' : 'auto';
+  $('navMode').textContent = Nav.mode === 'auto' ? '🚗' : '🚶';
+  const d = Nav.dest; $('navGmaps').href = `https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}&travelmode=${Nav.mode === 'auto' ? 'driving' : 'walking'}`;
+  Nav.r = null; Nav.lastReroute = 0; Nav.announced = false; Nav.spoken.clear();
+  $('navInstr').textContent = 'Recalculando…'; if (Map_.pos) Nav.tick(Map_.pos);
+};
+
+/* --- escolher a forma de deslocamento antes de navegar --- */
+Nav.ask = it => {
+  if (!hasLL(it)) return;
+  $('modeDest').textContent = 'Até: ' + it.t;
+  $('mTransit').href = `https://www.google.com/maps/dir/?api=1&destination=${it.lat},${it.lng}&travelmode=transit`;
+  $('mWaze').href = `https://waze.com/ul?ll=${it.lat},${it.lng}&navigate=yes`;
+  // estimativa a partir da última posição conhecida ou da atividade anterior do dia
+  const its = sorted(curDay()).filter(hasLL), k = its.findIndex(i => i.id === it.id);
+  const from = Map_.pos || its.slice(0, Math.max(k, 0)).reverse().find(i => !(i.lat === it.lat && i.lng === it.lng));
+  const d = from ? hav(from, it) * 1.3 : null;
+  $('mPe').textContent = d != null && d < 300 ? `~${km(d)} · ${mins(d / 4.8 * 60)}` : '';
+  $('mAu').textContent = d != null && d < 300 ? `~${km(d)} · ${mins(d / 30 * 60 + 3)}` : '';
+  document.querySelectorAll('#modeDlg .opt').forEach(b => b.classList.toggle('rec', d != null && b.dataset.mode === (d > 3 ? 'auto' : 'pedestrian')));
+  $('modeDlg').showModal();
+};
+document.querySelectorAll('#modeDlg [data-mode]').forEach(b => b.onclick = () => { const it = Nav.pendingIt; $('modeDlg').close(); show('mapa'); Nav.start(it, b.dataset.mode); });
+$('mTransit').onclick = $('mWaze').onclick = () => $('modeDlg').close();
+$('mCancel').onclick = () => $('modeDlg').close();
+{ const ask = Nav.ask; Nav.ask = it => { Nav.pendingIt = it; ask(it); }; }
+
+/* --- voz da navegação (escolhida por aparelho) --- */
+let VOICES = [], VOICE = null;
+const isBR = v => /pt[-_]BR/i.test(v.lang);
+function loadVoices() {
+  if (!window.speechSynthesis) { $('voiceNote').textContent = 'Este navegador não tem voz.'; $('voiceSel').disabled = $('voiceTest').disabled = true; return; }
+  VOICES = speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => isBR(b) - isBR(a) || a.name.localeCompare(b.name));
+  let saved = ''; try { saved = localStorage.getItem('eu27-voice') || ''; } catch { }
+  VOICE = VOICES.find(v => v.voiceURI === saved) || VOICES.find(v => isBR(v) && /google|luciana|francisca|thalita|maria|daniel|antonio|brasil|brazil/i.test(v.name)) || VOICES.find(isBR) || VOICES[0] || null;
+  $('voiceSel').innerHTML = VOICES.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} — ${isBR(v) ? 'Brasil' : /PT$/i.test(v.lang) ? 'Portugal' : esc(v.lang)}</option>`).join('') || '<option>Nenhuma voz em português</option>';
+  if (VOICE) $('voiceSel').value = VOICE.voiceURI;
+  $('voiceNote').textContent = !VOICES.length ? 'Nenhuma voz em português instalada. Instale "Português (Brasil)" nas configurações de idioma/voz do aparelho.'
+    : !VOICES.some(isBR) ? 'Só há vozes de Portugal neste aparelho. Para ter voz do Brasil, instale "Português (Brasil)" nas configurações de idioma/voz do aparelho.'
+    : VOICES.length + ' vozes em português encontradas.';
+}
+function speak(t) {
+  if (!window.speechSynthesis || !t) return;
+  const u = new SpeechSynthesisUtterance(t);
+  if (VOICE) { u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = 'pt-BR';
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+if (window.speechSynthesis) { loadVoices(); speechSynthesis.addEventListener?.('voiceschanged', loadVoices); }
+$('voiceSel').onchange = () => { VOICE = VOICES.find(v => v.voiceURI === $('voiceSel').value) || VOICE; try { localStorage.setItem('eu27-voice', VOICE?.voiceURI || ''); } catch { } speak('Vire à direita na próxima rua.'); };
+$('voiceTest').onclick = () => speak('Em cem metros, vire à esquerda na Rambla de Catalunya.');
 $('navVoice').onclick = () => { Nav.voice = !Nav.voice; $('navVoice').setAttribute('aria-pressed', Nav.voice); $('navVoice').textContent = Nav.voice ? '🔊' : '🔇'; };
 
 /* ---------------- Gastos ---------------- */

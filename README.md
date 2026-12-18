@@ -24,7 +24,7 @@
 |---|---|---|
 | 🗓️ | **Roteiro dia a dia** | Linha do tempo com horários, tipo de atividade, notas e "feito". Abre sozinho no dia de hoje e mostra a próxima parada. |
 | 🗺️ | **Mapa de ruas** | Pontos numerados do dia, rota a pé completa com distância e tempo de cada trecho. |
-| 🧭 | **Navegação** | Instruções curva a curva em português, com voz, recálculo de rota e previsão de chegada. A pé até 3 km, de carro acima disso. Atalhos para Waze e Google Maps. |
+| 🧭 | **Navegação** | Instruções curva a curva em português, com voz, recálculo de rota e previsão de chegada. A pé ou de carro, à sua escolha, com troca durante o trajeto. Atalhos para Waze e Google Maps. |
 | 💶 | **Controle de gastos** | Lançamentos em EUR, CHF ou BRL, saldo da conta global, totais por categoria e por cidade. |
 | 📴 | **Sem internet** | Dados e mapas guardados no aparelho; tudo sincroniza quando a conexão volta. |
 | 📊 | **Excel** | Exporta e importa roteiro, gastos e recargas em `.xlsx`. |
@@ -95,6 +95,7 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 
 | Versão | O que mudou |
 |---|---|
+| **v3** | Pergunta a forma de deslocamento antes de navegar (a pé, carro, transporte público, Waze) · troca de modo durante a navegação · escolha da voz em português do Brasil |
 | **v2** | Aviso claro de login negado · navegação em tela cheia sem sobreposição · rota de carro acima de 3 km · importação reconhece Excel ou JSON |
 | **v1** | Primeira versão: login, roteiro, mapa, navegação a pé, gastos, Excel e modo offline |
 

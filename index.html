@@ -73,7 +73,8 @@
         <div class="navbot">
           <div><b id="navLeft">—</b><span id="navEta"></span></div>
           <div class="navbtns">
-            <button class="btn" id="navVoice" aria-pressed="true">🔊</button>
+            <button class="btn" id="navVoice" aria-pressed="true" aria-label="Voz">🔊</button>
+            <button class="btn" id="navMode" aria-label="Trocar forma de deslocamento">🚶</button>
             <a class="btn" id="navGmaps" target="_blank" rel="noopener">G. Maps</a>
             <a class="btn" id="navWaze" target="_blank" rel="noopener">Waze</a>
             <button class="btn pri" id="navStop">Encerrar</button>
@@ -143,6 +144,13 @@
           </form>
         </div>
         <div class="card">
+          <h3>Voz da navegação</h3>
+          <p>Vozes em português instaladas neste aparelho. A escolha vale só para ele.</p>
+          <label>Voz<select id="voiceSel"></select></label>
+          <p style="margin-top:10px"><button class="btn blue" id="voiceTest">▶ Testar voz</button></p>
+          <p class="note" id="voiceNote"></p>
+        </div>
+        <div class="card">
           <h3>Conta</h3>
           <p id="who"></p>
           <p class="note" id="syncState"></p>
@@ -174,6 +182,18 @@
       <span><button type="button" class="btn" id="fcancel">Cancelar</button> <button type="submit" class="btn pri">Salvar</button></span>
     </div>
   </form>
+</dialog>
+
+<dialog id="modeDlg">
+  <div class="mode">
+    <h3>Como você vai?</h3>
+    <p id="modeDest"></p>
+    <button class="btn opt" data-mode="pedestrian"><span>🚶 A pé</span><small id="mPe"></small></button>
+    <button class="btn opt" data-mode="auto"><span>🚗 Carro / táxi</span><small id="mAu"></small></button>
+    <a class="btn opt" id="mTransit" target="_blank" rel="noopener"><span>🚌 Transporte público</span><small>abre no Google Maps</small></a>
+    <a class="btn opt" id="mWaze" target="_blank" rel="noopener"><span>🚙 Waze</span><small>abre no Waze</small></a>
+    <button class="btn" id="mCancel">Cancelar</button>
+  </div>
 </dialog>
 
 <div class="toast" id="toast" hidden></div>
