@@ -97,6 +97,8 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 
 | Versão | O que mudou |
 |---|---|
+| **v5.2** | Planilha "Cartão C6" automática: o Excel busca os lançamentos e entradas do app sozinho (Power Query, link secreto só leitura) |
+| **v5.1** | Divisão de gastos por porcentagem ou valor |
 | **v5** | Gastos no formato da planilha "Cartão C6": sempre em €, por pessoa (Thiago/Tais) ou **dividido** (½ ½, por % ou por valor), tipo e pagamento (cartão/dinheiro), saldos e euro médio de cada um · copiar lançamentos direto para as tabelas do Excel (com fórmulas) · importar entradas e lançamentos da planilha |
 | **v4.2** | Novo ícone: ilustração do casal em estilo anime, com avião e o Coliseu |
 | **v4.1** | Atualizações do app chegam na hora (sem esperar o cache do navegador) |

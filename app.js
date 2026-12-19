@@ -609,6 +609,64 @@ $('impC6Go').onclick = async () => {
   $('impC6Go').disabled = false;
 };
 
+
+/* --- espelho para o Excel (Power Query lê um link secreto, só leitura) --- */
+const FB_PROJECT = firebaseConfig?.projectId || '';
+let XKEY = null, xTimer = null, xLast = '';
+const pubURL = k => `https://firestore.googleapis.com/v1/projects/${FB_PROJECT}/databases/(default)/documents/pub/${k}`;
+function rulesText(k) {
+  return `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [${ALLOWED.map(e => `'${e}'`).join(', ')}];
+    }
+    // link secreto, só leitura, usado pelo Excel
+    match /pub/{key} {
+      allow read: if key == '${k}';
+    }
+  }
+}`;
+}
+const mq = (k, lista, cols, tipos) => `let
+    Fonte = Json.Document(Web.Contents("${pubURL(k)}")),
+    Dados = Json.Document(Fonte[fields][json][stringValue]),
+    Tabela = Table.FromRecords(Dados[${lista}], {${cols.map(c => `"${c}"`).join(', ')}}, MissingField.UseNull),
+    Tipos = Table.TransformColumnTypes(Tabela, {${tipos}}, "en-US")
+in
+    Tipos`;
+function drawXL() {
+  $('xlOff').hidden = !!XKEY; $('xlSetup').hidden = !XKEY; if (!XKEY) return;
+  $('xlRules').textContent = rulesText(XKEY);
+  $('xlQTa').textContent = mq(XKEY, 'tais', ['Descrição', 'Valor', 'Dia', 'Obs'], '{"Descrição", type text}, {"Valor", type number}, {"Dia", type date}, {"Obs", type text}');
+  $('xlQTh').textContent = mq(XKEY, 'thiago', ['Descrição', 'Valor', 'Tipo', 'Dia', 'Pagamento', 'Obs'], '{"Descrição", type text}, {"Valor", type number}, {"Tipo", type text}, {"Dia", type date}, {"Pagamento", type text}, {"Obs", type text}');
+  $('xlQEn').textContent = mq(XKEY, 'entradas', ['Pessoa', 'Onde', 'Euros', 'Reais', 'Data'], '{"Pessoa", type text}, {"Onde", type text}, {"Euros", type number}, {"Reais", type number}, {"Data", type date}');
+}
+document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); toast('Copiado!'); } catch { toast('Não consegui copiar — selecione o texto e copie.'); } });
+$('xlOn').onclick = () => {
+  if (Store.mode !== 'firebase') return toast('Disponível só com o Firebase ligado.');
+  const k = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(36).padStart(2, '0')).join('').slice(0, 28);
+  Store.set('config', 'export', { key: k, criado: Date.now() }); XKEY = k; drawXL(); pushXL(true);
+};
+function xlPayload() {
+  const sorted_ = [...S.gastos].sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.ts || 0) - (b.ts || 0));
+  const obs = (g, p) => quemOf(g) !== 'Dividido' ? '' : !g.split || (g.split.modo === 'pct' && +g.split[p] === 50) ? `dividido 50/50 de € ${brn(valOf(g))}` : g.split.modo === 'pct' ? `dividido ${+g.split[p]}% de € ${brn(valOf(g))}` : `dividido (por valor) de € ${brn(valOf(g))}`;
+  const rows = p => sorted_.filter(g => share(g, p)).map(g => ({ 'Descrição': g.desc || '', Valor: Math.round(share(g, p) * 100) / 100, Tipo: tipoOf(g), Dia: g.data || null, Pagamento: meioOf(g), Obs: obs(g, p) }));
+  return { atualizado: new Date().toISOString(), tais: rows('Tais').map(({ Tipo, Pagamento, ...r }) => r), thiago: rows('Thiago'), entradas: S.recargas.map(r => ({ Pessoa: r.pessoa || 'Thiago', Onde: r.tipo || 'Cartão', Euros: +r.eur || 0, Reais: +r.brl || 0, Data: r.data || null })) };
+}
+function pushXL(now) {
+  if (!XKEY || Store.mode !== 'firebase' || !S.gotG || !S.gotR) return;
+  clearTimeout(xTimer);
+  xTimer = setTimeout(() => {
+    const p = xlPayload(), sig = JSON.stringify({ ...p, atualizado: 0 });
+    if (sig === xLast) return; xLast = sig;
+    Store.set('pub', XKEY, { json: JSON.stringify(p) });
+    $('xlStatus').textContent = `✓ Ativo. Última atualização enviada: ${new Date().toLocaleString('pt-BR')} · ${p.tais.length} linhas da Tais, ${p.thiago.length} do Thiago.`;
+  }, now ? 0 : 2500);
+}
+
 /* ---------------- Mapas offline ---------------- */
 const t2 = (lat, lng, z) => { const n = 2 ** z; return [Math.floor((lng + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(R(lat)) + 1 / Math.cos(R(lat))) / Math.PI) / 2 * n)]; };
 $('btnOffline').onclick = async () => {
@@ -693,7 +751,7 @@ $('impGo').onclick = async () => {
 $('btnOut').onclick = () => Store.logout();
 
 /* ---------------- Início ---------------- */
-function renderAll() { drawCoverNow(); drawTop(); drawDays(); drawDay(); drawGastos(); if (S.view === 'mapa' && !Nav.on) Map_.drawDay(false); }
+function renderAll() { pushXL(); drawCoverNow(); drawTop(); drawDays(); drawDay(); drawGastos(); if (S.view === 'mapa' && !Nav.on) Map_.drawDay(false); }
 function pickSel() { if (S.sel && S.days.some(d => d.date === S.sel)) return; S.sel = S.days.find(d => d.date === today())?.date || S.days[0]?.date || null; }
 
 function showDenied(email) {
@@ -756,9 +814,10 @@ async function boot() {
     $('who').textContent = (u.displayName || '') + ' · ' + (u.email || '');
     if (Store.mode === 'local') $('syncState').textContent = 'Modo local: Firebase ainda não configurado — dados só neste aparelho.';
     Store.watch('dias', rows => { S.days = rows.map(d => ({ ...d, date: d.date || d.id, items: (d.items || []).map(x => ({ ...x })) })).sort((a, b) => a.date.localeCompare(b.date)); pickSel(); renderAll(); });
-    Store.watch('gastos', rows => { S.gastos = rows; renderAll(); });
-    Store.watch('recargas', rows => { S.recargas = rows; renderAll(); });
+    Store.watch('gastos', rows => { S.gastos = rows; S.gotG = true; renderAll(); });
+    Store.watch('recargas', rows => { S.recargas = rows; S.gotR = true; renderAll(); });
     Store.watchDoc('config/geral', c => { if (c) { S.cfg = { ...S.cfg, ...c }; drawGastos(); } });
+    Store.watchDoc('config/export', c => { XKEY = c?.key || null; drawXL(); if (XKEY) pushXL(true); });
     const h = location.hash.slice(1); if (['roteiro', 'mapa', 'gastos', 'mais'].includes(h)) { $('app').hidden = false; show(h); } else showCover();
   });
   setInterval(() => { if (S.view === 'roteiro') drawDay(); drawTop(); }, 60000);

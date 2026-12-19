@@ -252,3 +252,6 @@ body.navmode .toast{bottom:auto;top:calc(116px + var(--st))}
 .splitbox .note{margin:0}
 .splitbox .note.bad{color:var(--coral);font-weight:600}
 .splitrow i{font-style:normal}
+
+#xlCard pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11.5px;line-height:1.4;overflow:auto;max-height:180px;white-space:pre}
+#xlCard details{margin:10px 0}#xlCard summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
