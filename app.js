@@ -640,8 +640,8 @@ in
 function drawXL() {
   $('xlOff').hidden = !!XKEY; $('xlSetup').hidden = !XKEY; if (!XKEY) return;
   $('xlRules').textContent = rulesText(XKEY);
-  $('xlQTa').textContent = mq(XKEY, 'tais', ['Descrição', 'Valor', 'Dia', 'Obs'], '{"Descrição", type text}, {"Valor", type number}, {"Dia", type date}, {"Obs", type text}');
-  $('xlQTh').textContent = mq(XKEY, 'thiago', ['Descrição', 'Valor', 'Tipo', 'Dia', 'Pagamento', 'Obs'], '{"Descrição", type text}, {"Valor", type number}, {"Tipo", type text}, {"Dia", type date}, {"Pagamento", type text}, {"Obs", type text}');
+  $('xlQTa').textContent = mq(XKEY, 'tais', ['Descrição', 'Valor', 'Valor 2', 'Dia', 'Obs'], '{"Descrição", type text}, {"Valor", type number}, {"Valor 2", type number}, {"Dia", type date}, {"Obs", type text}');
+  $('xlQTh').textContent = mq(XKEY, 'thiago', ['Descrição', 'Valor', 'Valor 2', 'Tipo', 'Dia', 'Pagamento', 'Obs'], '{"Descrição", type text}, {"Valor", type number}, {"Valor 2", type number}, {"Tipo", type text}, {"Dia", type date}, {"Pagamento", type text}, {"Obs", type text}');
   $('xlQEn').textContent = mq(XKEY, 'entradas', ['Pessoa', 'Onde', 'Euros', 'Reais', 'Data'], '{"Pessoa", type text}, {"Onde", type text}, {"Euros", type number}, {"Reais", type number}, {"Data", type date}');
 }
 document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); toast('Copiado!'); } catch { toast('Não consegui copiar — selecione o texto e copie.'); } });
@@ -653,7 +653,9 @@ $('xlOn').onclick = () => {
 function xlPayload() {
   const sorted_ = [...S.gastos].sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.ts || 0) - (b.ts || 0));
   const obs = (g, p) => quemOf(g) !== 'Dividido' ? '' : !g.split || (g.split.modo === 'pct' && +g.split[p] === 50) ? `dividido 50/50 de € ${brn(valOf(g))}` : g.split.modo === 'pct' ? `dividido ${+g.split[p]}% de € ${brn(valOf(g))}` : `dividido (por valor) de € ${brn(valOf(g))}`;
-  const rows = p => sorted_.filter(g => share(g, p)).map(g => ({ 'Descrição': g.desc || '', Valor: Math.round(share(g, p) * 100) / 100, Tipo: tipoOf(g), Dia: g.data || null, Pagamento: meioOf(g), Obs: obs(g, p) }));
+  const cc = { Thiago: conta('Thiago'), Tais: conta('Tais') };
+  const r2 = n => Math.round(n * 100) / 100;
+  const rows = p => sorted_.filter(g => share(g, p)).map(g => { const v = share(g, p), din = meioOf(g) === 'Dinheiro'; return { 'Descrição': g.desc || '', Valor: r2(v), 'Valor 2': r2(v * (din ? (cc[p].medioD || cc[p].medio) : cc[p].medio)), Tipo: tipoOf(g), Dia: g.data || null, Pagamento: meioOf(g), Obs: obs(g, p) }; });
   return { atualizado: new Date().toISOString(), tais: rows('Tais').map(({ Tipo, Pagamento, ...r }) => r), thiago: rows('Thiago'), entradas: S.recargas.map(r => ({ Pessoa: r.pessoa || 'Thiago', Onde: r.tipo || 'Cartão', Euros: +r.eur || 0, Reais: +r.brl || 0, Data: r.data || null })) };
 }
 function pushXL(now) {
