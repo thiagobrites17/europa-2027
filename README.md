@@ -98,7 +98,7 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 
 | Versão | O que mudou |
 |---|---|
-| **v5.4** | Nova aba **Geral** (roteiro geral: bases, datas, hotel e deslocamentos com horários) como primeira aba |
+| **v5.4** | Nova aba **Geral** (roteiro geral: bases, datas, hotel e deslocamentos com horários) como primeira aba · tela Mais mais enxuta (sem os quadros de configuração da planilha e da voz, que já estão definidos) |
 | **v5.3** | Envio para o Excel com as mesmas colunas da planilha (inclui Valor 2 em R$ pelo euro médio de cada um) · removido o "copiar para a planilha" (não é mais necessário) |
 | **v5.2** | Planilha "Cartão C6" automática: o Excel busca os lançamentos e entradas do app sozinho (Power Query, link secreto só leitura) |
 | **v5.1** | Divisão de gastos por porcentagem ou valor |

@@ -450,16 +450,11 @@ $('mCancel').onclick = () => $('modeDlg').close();
 /* --- voz da navegação (escolhida por aparelho) --- */
 let VOICES = [], VOICE = null;
 const isBR = v => /pt[-_]BR/i.test(v.lang);
-function loadVoices() {
-  if (!window.speechSynthesis) { $('voiceNote').textContent = 'Este navegador não tem voz.'; $('voiceSel').disabled = $('voiceTest').disabled = true; return; }
+function loadVoices() { // escolhe sozinho uma voz do Brasil (ou a salva neste aparelho)
+  if (!window.speechSynthesis) return;
   VOICES = speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => isBR(b) - isBR(a) || /natural|online/i.test(b.name) - /natural|online/i.test(a.name) || a.name.localeCompare(b.name));
   let saved = ''; try { saved = localStorage.getItem('eu27-voice') || ''; } catch { }
   VOICE = VOICES.find(v => v.voiceURI === saved) || VOICES.find(v => isBR(v) && /francisca|antonio|thalita|natural/i.test(v.name)) || VOICES.find(v => isBR(v) && /google|luciana|felipe|maria|daniel|brasil|brazil/i.test(v.name)) || VOICES.find(isBR) || VOICES[0] || null;
-  $('voiceSel').innerHTML = VOICES.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} — ${isBR(v) ? 'Brasil' : /PT$/i.test(v.lang) ? 'Portugal' : esc(v.lang)}</option>`).join('') || '<option>Nenhuma voz em português</option>';
-  if (VOICE) $('voiceSel').value = VOICE.voiceURI;
-  $('voiceNote').textContent = !VOICES.length ? 'Nenhuma voz em português instalada. Instale "Português (Brasil)" nas configurações de idioma/voz do aparelho.'
-    : !VOICES.some(isBR) ? 'Este navegador só tem vozes de Portugal. No PC, abra o app no Edge (vozes Francisca e Antonio, bem naturais) ou no Chrome (Google português do Brasil) — o Brave não traz essas vozes. No celular: Android → Configurações › Idioma › Saída de texto para voz › Google › Português (Brasil); iPhone → Ajustes › Acessibilidade › Conteúdo Falado › Vozes › Português (Brasil).'
-    : VOICES.length + ' vozes em português encontradas.';
 }
 function speak(t) {
   if (!window.speechSynthesis || !t) return;
@@ -468,8 +463,6 @@ function speak(t) {
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 if (window.speechSynthesis) { loadVoices(); speechSynthesis.addEventListener?.('voiceschanged', loadVoices); }
-$('voiceSel').onchange = () => { VOICE = VOICES.find(v => v.voiceURI === $('voiceSel').value) || VOICE; try { localStorage.setItem('eu27-voice', VOICE?.voiceURI || ''); } catch { } speak('Vire à direita na próxima rua.'); };
-$('voiceTest').onclick = () => speak('Em cem metros, vire à esquerda na Rambla de Catalunya.');
 $('navVoice').onclick = () => { Nav.voice = !Nav.voice; $('navVoice').setAttribute('aria-pressed', Nav.voice); $('navVoice').textContent = Nav.voice ? '🔊' : '🔇'; };
 
 /* ---------------- Gastos (sempre em €; por pessoa, com divisão) ---------------- */
@@ -655,19 +648,7 @@ const mq = (k, lista, cols, tipos) => `let
     Tipos = Table.TransformColumnTypes(Tabela, {${tipos}}, "en-US")
 in
     Tipos`;
-function drawXL() {
-  $('xlOff').hidden = !!XKEY; $('xlSetup').hidden = !XKEY; if (!XKEY) return;
-  $('xlRules').textContent = rulesText(XKEY);
-  $('xlQTa').textContent = mq(XKEY, 'tais', ['Descrição', 'Valor', 'Valor 2', 'Dia', 'Obs'], '{"Descrição", type text}, {"Valor", type number}, {"Valor 2", type number}, {"Dia", type date}, {"Obs", type text}');
-  $('xlQTh').textContent = mq(XKEY, 'thiago', ['Descrição', 'Valor', 'Valor 2', 'Tipo', 'Dia', 'Pagamento', 'Obs'], '{"Descrição", type text}, {"Valor", type number}, {"Valor 2", type number}, {"Tipo", type text}, {"Dia", type date}, {"Pagamento", type text}, {"Obs", type text}');
-  $('xlQEn').textContent = mq(XKEY, 'entradas', ['Pessoa', 'Onde', 'Euros', 'Reais', 'Data'], '{"Pessoa", type text}, {"Onde", type text}, {"Euros", type number}, {"Reais", type number}, {"Data", type date}');
-}
-document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); toast('Copiado!'); } catch { toast('Não consegui copiar — selecione o texto e copie.'); } });
-$('xlOn').onclick = () => {
-  if (Store.mode !== 'firebase') return toast('Disponível só com o Firebase ligado.');
-  const k = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(36).padStart(2, '0')).join('').slice(0, 28);
-  Store.set('config', 'export', { key: k, criado: Date.now() }); XKEY = k; drawXL(); pushXL(true);
-};
+function drawXL() { if (!XKEY) $('xlStatus').textContent = ''; }
 function xlPayload() {
   const sorted_ = [...S.gastos].sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.ts || 0) - (b.ts || 0));
   const obs = (g, p) => quemOf(g) !== 'Dividido' ? '' : !g.split || (g.split.modo === 'pct' && +g.split[p] === 50) ? `dividido 50/50 de € ${brn(valOf(g))}` : g.split.modo === 'pct' ? `dividido ${+g.split[p]}% de € ${brn(valOf(g))}` : `dividido (por valor) de € ${brn(valOf(g))}`;
@@ -683,7 +664,7 @@ function pushXL(now) {
     const p = xlPayload(), sig = JSON.stringify({ ...p, atualizado: 0 });
     if (sig === xLast) return; xLast = sig;
     Store.set('pub', XKEY, { json: JSON.stringify(p) });
-    $('xlStatus').textContent = `✓ Ativo. Última atualização enviada: ${new Date().toLocaleString('pt-BR')} · ${p.tais.length} linhas da Tais, ${p.thiago.length} do Thiago.`;
+    $('xlStatus').textContent = `Planilha Cartão C6: ✓ ligada · última atualização enviada ${new Date().toLocaleString('pt-BR')} · ${p.tais.length} linhas da Tais, ${p.thiago.length} do Thiago.`;
   }, now ? 0 : 2500);
 }
 
