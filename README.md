@@ -81,7 +81,7 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 | `config.js` | Configuração do Firebase e e-mails autorizados |
 | `sw.js` | Funcionamento offline |
 | `manifest.webmanifest` | Instalação como app |
-| `icon-192.png` · `icon-512.png` | Ícones |
+| `icon-192.png` · `icon-512.png` | Ícone do app |
 
 ---
 
@@ -97,6 +97,7 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 
 | Versão | O que mudou |
 |---|---|
+| **v4.2** | Novo ícone: ilustração do casal em estilo anime, com avião e o Coliseu |
 | **v4.1** | Atualizações do app chegam na hora (sem esperar o cache do navegador) |
 | **v4** | Capa caricata: mapa com figurinhas dos pontos turísticos (Camp Nou, Duomos, Matterhorn…), bandeiras tremulando e avião/trem animados · botão para o momento atual · voz prefere vozes brasileiras naturais (Edge/Chrome) |
 | **v3** | Pergunta a forma de deslocamento antes de navegar (a pé, carro, transporte público, Waze) · troca de modo durante a navegação · escolha da voz em português do Brasil |

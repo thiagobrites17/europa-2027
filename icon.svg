@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f6bff"/><stop offset=".55" stop-color="#66a8ff"/><stop offset="1" stop-color="#ffd1e8"/>
+    </linearGradient>
+    <linearGradient id="irisH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3a1e"/><stop offset=".6" stop-color="#6f8a3e"/><stop offset="1" stop-color="#c7d97a"/></linearGradient>
+    <linearGradient id="irisG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a140b"/><stop offset=".6" stop-color="#7a3f1f"/><stop offset="1" stop-color="#e0995a"/></linearGradient>
+    <linearGradient id="hairG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2a1a"/><stop offset="1" stop-color="#2e180e"/></linearGradient>
+    <linearGradient id="hairH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2c26"/><stop offset="1" stop-color="#1c1512"/></linearGradient>
+    <pattern id="stripes" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#f6e2d8"/><rect width="2" height="7" fill="#e0aea0"/></pattern>
+    <pattern id="nike" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#1d1d22"/><path d="M2 10 q5 2 12 -6" stroke="#f2f2f2" stroke-width="2" fill="none" stroke-linecap="round"/></pattern>
+    <symbol id="spark" viewBox="-10 -10 20 20"><path d="M0 -10 Q1.5 -1.5 10 0 Q1.5 1.5 0 10 Q-1.5 1.5 -10 0 Q-1.5 -1.5 0 -10Z" fill="#fff"/></symbol>
+  </defs>
+
+  <!-- céu anime -->
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <g fill="#fff">
+    <path d="M-10 150 Q10 110 50 122 Q66 86 108 98 Q140 74 170 104 Q200 100 206 130 Q190 150 -10 156Z" opacity=".95"/>
+  </g>
+  <use href="#spark" x="330" y="30" width="26" height="26"/>
+  <use href="#spark" x="40" y="40" width="16" height="16"/>
+  <use href="#spark" x="470" y="30" width="18" height="18"/>
+  <use href="#spark" x="250" y="88" width="14" height="14"/>
+  <!-- avião -->
+  <path d="M20 86 Q130 30 236 44" stroke="#fff" stroke-width="5" stroke-dasharray="10 10" fill="none" stroke-linecap="round"/>
+  <g transform="translate(258,42) rotate(-6) scale(1.5)">
+    <ellipse rx="16" ry="4.6" fill="#fff" stroke="#1a2a6c" stroke-width="1.4"/>
+    <path d="M3 -2 L-5 -15 L0 -15 L11 -2Z M3 2 L-5 15 L0 15 L11 2Z M-15 0 L-19 -7 L-15 -7 L-11 0Z" fill="#fff" stroke="#1a2a6c" stroke-width="1.4" stroke-linejoin="round"/>
+  </g>
+  <!-- Coliseu (representando a Europa) -->
+  <defs>
+    <pattern id="arch" x="0" y="0" width="20" height="36" patternUnits="userSpaceOnUse">
+      <rect width="20" height="36" fill="#f2d3a4"/><path d="M5 36 V16 Q10 7 15 16 V36Z" fill="#b97f50"/><rect x="0" y="0" width="20" height="4" fill="#dcb27c"/>
+    </pattern>
+    <pattern id="archIn" x="0" y="0" width="16" height="28" patternUnits="userSpaceOnUse">
+      <rect width="16" height="28" fill="#d9ab78"/><path d="M4 28 V13 Q8 6 12 13 V28Z" fill="#9c6640"/>
+    </pattern>
+    <pattern id="attic" x="0" y="0" width="20" height="22" patternUnits="userSpaceOnUse">
+      <rect width="20" height="22" fill="#ecc896"/><rect x="7" y="7" width="6" height="7" fill="#b97f50"/>
+    </pattern>
+  </defs>
+  <g stroke="#9c6640" stroke-width="1.6">
+    <!-- anel interno (aparece na parte quebrada) -->
+    <rect x="296" y="120" width="96" height="56" fill="url(#archIn)"/>
+    <!-- 1º e 2º andares -->
+    <rect x="290" y="196" width="230" height="40" fill="url(#arch)"/>
+    <rect x="290" y="158" width="230" height="38" fill="url(#arch)"/>
+    <!-- 3º andar e ático, com a borda quebrada à esquerda -->
+    <path d="M372 158 V128 L380 124 V96 L392 92 L520 92 V158Z" fill="url(#arch)"/>
+    <path d="M392 92 L392 70 L520 66 V92Z" fill="url(#attic)"/>
+    <path d="M290 158 L300 150 L310 156 L322 146 L336 154 L350 142 L362 150 L372 140 V158Z" fill="#f2d3a4"/>
+    <path d="M290 196 H520 M290 158 H520 M372 128 H520 M392 92 H520" stroke="#b07a4c" stroke-width="3" fill="none"/>
+  </g>
+  <path d="M286 236 H520" stroke="#9c6640" stroke-width="3"/>
+
+  <!-- ===== ELE ===== -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- corpo -->
+    <path d="M60 512 Q64 420 130 402 L238 402 Q300 420 304 512Z" fill="#ffffff" stroke="#1a1a24" stroke-width="3.5"/>
+    <path d="M200 512 Q240 470 300 470 L304 512Z" fill="#e6e9f2"/>
+    <path d="M88 512 L104 414 L128 404 L116 512Z" fill="url(#nike)" stroke="#1a1a24" stroke-width="3"/>
+    <path d="M280 512 L264 414 L240 404 L250 512Z" fill="url(#nike)" stroke="#1a1a24" stroke-width="3"/>
+    <path d="M158 402 Q184 462 210 402" fill="none" stroke="#c4c8d2" stroke-width="2.4"/>
+    <rect x="178" y="444" width="11" height="15" rx="2" fill="#dfe2e8" stroke="#9aa0aa"/>
+    <path d="M196 486 q10 -12 22 -4 q8 8 -4 14 q-12 4 -18 -10z" fill="#ff5fa8"/>
+    <!-- pescoço -->
+    <path d="M160 340 V408 Q184 420 208 408 V340Z" fill="#f3c6a5"/>
+    <path d="M160 352 Q184 372 208 352 V372 Q184 386 160 372Z" fill="#e2a882"/>
+    <!-- orelhas e brinco de cruz -->
+    <path d="M122 226 Q104 222 106 248 Q110 272 128 268Z" fill="#f6cdb0" stroke="#1a1a24" stroke-width="3"/>
+    <path d="M246 226 Q264 222 262 248 Q258 272 240 268Z" fill="#f6cdb0" stroke="#1a1a24" stroke-width="3"/>
+    <circle cx="112" cy="272" r="3.6" fill="none" stroke="#1a1a24" stroke-width="2.2"/>
+    <path d="M112 276 V296 M106 283 H118" stroke="#1a1a24" stroke-width="3.6"/>
+    <!-- rosto (queixo anime) -->
+    <path d="M122 196 Q122 140 184 136 Q246 140 246 196 L244 258 Q240 300 210 326 Q196 338 184 340 Q172 338 158 326 Q128 300 124 258Z" fill="#fbd7bd" stroke="#1a1a24" stroke-width="3.5"/>
+    <!-- sombra do cabelo na testa -->
+    <path d="M124 200 Q150 214 184 206 Q218 214 244 200 L244 186 L124 186Z" fill="#e9b796"/>
+    <!-- barba anime (sombreado chapado) -->
+    <path d="M126 262 Q134 302 160 326 Q172 336 184 340 Q196 336 208 326 Q234 302 242 262 Q236 288 220 300 Q204 290 184 292 Q164 290 148 300 Q132 288 126 262Z" fill="#5a4034" opacity=".78"/>
+    <path d="M160 286 Q172 276 184 282 Q196 276 208 286 Q198 292 184 288 Q170 292 160 286Z" fill="#2b1d16"/>
+    <!-- boca -->
+    <path d="M170 304 Q184 314 200 303" fill="none" stroke="#7a3b30" stroke-width="3"/>
+    <!-- nariz -->
+    <path d="M186 252 L182 266 L190 266" fill="none" stroke="#c98a68" stroke-width="2.6"/>
+    <!-- olhos anime -->
+    <g>
+      <path d="M136 236 Q152 222 172 232 L172 252 Q154 260 138 250Z" fill="#fff"/>
+      <ellipse cx="156" cy="242" rx="10" ry="12" fill="url(#irisH)"/>
+      <ellipse cx="156" cy="242" rx="4.6" ry="6" fill="#141a0c"/>
+      <circle cx="160" cy="237" r="3.6" fill="#fff"/><circle cx="152" cy="248" r="1.8" fill="#fff"/>
+      <path d="M132 236 Q152 220 176 230" fill="none" stroke="#1a1a24" stroke-width="5"/>
+      <path d="M140 252 Q154 258 168 252" fill="none" stroke="#1a1a24" stroke-width="2"/>
+    </g>
+    <g>
+      <path d="M232 236 Q216 222 196 232 L196 252 Q214 260 230 250Z" fill="#fff"/>
+      <ellipse cx="212" cy="242" rx="10" ry="12" fill="url(#irisH)"/>
+      <ellipse cx="212" cy="242" rx="4.6" ry="6" fill="#141a0c"/>
+      <circle cx="216" cy="237" r="3.6" fill="#fff"/><circle cx="208" cy="248" r="1.8" fill="#fff"/>
+      <path d="M236 236 Q216 220 192 230" fill="none" stroke="#1a1a24" stroke-width="5"/>
+      <path d="M228 252 Q214 258 200 252" fill="none" stroke="#1a1a24" stroke-width="2"/>
+    </g>
+    <!-- sobrancelhas grossas -->
+    <path d="M132 208 L172 214 L172 222 L134 216Z" fill="#1c1512"/>
+    <path d="M236 208 L196 214 L196 222 L234 216Z" fill="#1c1512"/>
+    <!-- cabelo espetado (topete) -->
+    <path d="M118 228 Q110 176 124 150 L112 140 Q134 136 140 122 L132 98 Q160 112 168 96 L172 70 Q194 92 208 80 L220 62 Q228 92 246 96 L264 90 Q252 112 258 132 L272 142 Q254 150 252 170 Q256 200 250 228 Q246 196 234 182 Q218 190 196 180 Q206 168 200 160 Q178 182 150 178 Q160 168 156 160 Q136 176 130 196 Q122 210 118 228Z" fill="url(#hairH)" stroke="#0e0b09" stroke-width="3"/>
+    <!-- brilho do cabelo -->
+    <path d="M150 128 Q180 104 214 110 Q196 116 186 126 Q168 120 150 128Z" fill="#6b5a52"/>
+    <path d="M226 120 L238 108 L240 126Z" fill="#6b5a52"/>
+  </g>
+
+  <!-- ===== ELA ===== -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- cabelo de trás -->
+    <path d="M304 214 Q300 140 372 132 Q448 136 446 214 Q452 300 478 400 Q470 430 444 426 L330 426 Q300 432 280 412 Q300 320 304 214Z" fill="url(#hairG)" stroke="#1d0f08" stroke-width="3"/>
+    <!-- corpo: camisa listrada -->
+    <path d="M278 512 Q284 432 330 416 L414 416 Q466 430 474 512Z" fill="url(#stripes)" stroke="#1a1a24" stroke-width="3.5"/>
+    <path d="M350 416 L372 450 L358 464 L336 422Z M394 416 L372 450 L386 464 L408 422Z" fill="#fbeee6" stroke="#1a1a24" stroke-width="3"/>
+    <path d="M302 512 L318 424" stroke="#1d1d22" stroke-width="9"/>
+    <!-- pescoço + colar -->
+    <path d="M352 346 V420 Q372 432 392 420 V346Z" fill="#fbd2b8"/>
+    <path d="M352 358 Q372 376 392 358 V376 Q372 390 352 376Z" fill="#eeb593"/>
+    <path d="M350 400 Q372 422 394 400" fill="none" stroke="#eef0f4" stroke-width="2.2"/>
+    <!-- rosto -->
+    <path d="M314 212 Q314 160 372 156 Q430 160 430 212 L428 266 Q424 304 398 328 Q384 340 372 342 Q360 340 346 328 Q320 304 316 266Z" fill="#ffe0cc" stroke="#1a1a24" stroke-width="3.5"/>
+    <path d="M316 214 Q344 232 372 222 Q400 232 428 214 L428 196 L316 196Z" fill="#f4c6ab"/>
+    <!-- blush anime -->
+    <ellipse cx="334" cy="292" rx="16" ry="9" fill="#ff8fa3" opacity=".45"/><ellipse cx="410" cy="292" rx="16" ry="9" fill="#ff8fa3" opacity=".45"/>
+    <path d="M326 292 l5 -7 M333 293 l5 -7 M340 294 l5 -7 M402 294 l5 -7 M409 293 l5 -7 M416 292 l5 -7" stroke="#e8607a" stroke-width="1.8"/>
+    <!-- olhos grandes -->
+    <g>
+      <path d="M324 252 Q344 234 362 247 L364 274 Q346 284 326 272Z" fill="#fff"/>
+      <ellipse cx="346" cy="262" rx="13" ry="17" fill="url(#irisG)"/>
+      <ellipse cx="346" cy="262" rx="6" ry="9" fill="#170b05"/>
+      <circle cx="351" cy="254" r="5" fill="#fff"/><circle cx="341" cy="271" r="2.4" fill="#fff"/>
+      <path d="M362 247 Q344 230 320 250 L311 243" fill="none" stroke="#1a1a24" stroke-width="5.5"/>
+      <path d="M326 242 L320 234 M334 237 L330 229" stroke="#1a1a24" stroke-width="2.4"/>
+      <path d="M330 278 Q346 284 362 276" fill="none" stroke="#1a1a24" stroke-width="2"/>
+    </g>
+    <g>
+      <path d="M420 252 Q400 234 382 247 L380 274 Q398 284 418 272Z" fill="#fff"/>
+      <ellipse cx="398" cy="262" rx="13" ry="17" fill="url(#irisG)"/>
+      <ellipse cx="398" cy="262" rx="6" ry="9" fill="#170b05"/>
+      <circle cx="403" cy="254" r="5" fill="#fff"/><circle cx="393" cy="271" r="2.4" fill="#fff"/>
+            <path d="M382 247 Q400 230 424 250 L433 243" fill="none" stroke="#1a1a24" stroke-width="5.5"/>
+      <path d="M418 242 L424 234 M410 237 L414 229" stroke="#1a1a24" stroke-width="2.4"/>
+      <path d="M414 278 Q398 284 382 276" fill="none" stroke="#1a1a24" stroke-width="2"/>
+    </g>
+    <!-- sobrancelhas finas -->
+    <path d="M328 228 Q344 220 362 226" fill="none" stroke="#3a2418" stroke-width="3.6"/>
+    <path d="M382 226 Q400 220 416 228" fill="none" stroke="#3a2418" stroke-width="3.6"/>
+    <!-- nariz -->
+    <path d="M374 284 L371 292" stroke="#d99a7c" stroke-width="2.6"/>
+    <!-- sorriso aberto -->
+    <path d="M356 306 Q372 326 390 306 Z" fill="#8f2f3a" stroke="#1a1a24" stroke-width="2.8"/>
+    <path d="M358 307 H388 Q384 313 372 313 Q362 313 358 307Z" fill="#fff"/>
+    <path d="M364 318 Q372 322 382 317 Q376 324 372 324 Q368 324 364 318Z" fill="#ff7f8f"/>
+    <!-- brincos -->
+    <path d="M314 270 Q308 296 316 318" stroke="#e3e6ec" stroke-width="2.2" fill="none"/><circle cx="315" cy="268" r="3" fill="#e3e6ec"/>
+    <path d="M430 270 Q436 296 428 318" stroke="#e3e6ec" stroke-width="2.2" fill="none"/><circle cx="429" cy="268" r="3" fill="#e3e6ec"/>
+    <!-- franja e mechas laterais -->
+    <path d="M308 236 Q302 160 372 150 Q446 160 438 236 L428 214 L420 236 Q416 200 396 184 L386 216 Q378 194 372 180 Q364 196 356 214 L350 184 Q328 200 324 236 L316 214Z" fill="url(#hairG)" stroke="#1d0f08" stroke-width="3"/>
+    <path d="M310 230 Q298 300 306 360 Q296 390 312 410 Q318 360 326 320 Q322 280 318 250Z" fill="url(#hairG)" stroke="#1d0f08" stroke-width="3"/>
+    <path d="M436 230 Q448 300 440 360 Q450 392 432 412 Q426 360 418 320 Q422 280 426 250Z" fill="url(#hairG)" stroke="#1d0f08" stroke-width="3"/>
+    <!-- brilho do cabelo -->
+    <path d="M334 176 Q372 156 412 176 Q404 182 396 180 Q372 168 346 182Z" fill="#9a6142"/>
+    <!-- óculos de sol na cabeça -->
+    <g transform="translate(372,150) rotate(-3)">
+      <path d="M-64 6 Q-62 -8 -46 -10 L-10 -10 Q-4 -4 -2 4 Q-14 18 -36 16 Q-60 16 -64 6Z" fill="#14141a"/>
+      <path d="M64 6 Q62 -8 46 -10 L10 -10 Q4 -4 2 4 Q14 18 36 16 Q60 16 64 6Z" fill="#14141a"/>
+      <path d="M-10 -8 Q0 -14 10 -8" stroke="#14141a" stroke-width="5" fill="none"/>
+      <path d="M-52 -4 L-36 -4 M24 -4 L40 -4" stroke="#7d8496" stroke-width="3"/>
+    </g>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTowMThjMTk0Zi04ZDJjLTQzN2MtODRlNS00YTMyZTJjNTQ2YjAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaD6rMj/ee6jyLzcx1z/8ybAAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozOTBlZDA2YS1kZjk0LTRjZTEtYmQ3NS0zYzg2NzRmMmEwZGRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoaFGURawwl0c8zJwOEwqYeQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggMNxyBB+B0NuPcTIV9lkpZP4eT3ebsTAdniRXEtFrypikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaJamafDtuzkHGW6fexj3P0AAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIHL3lK6TXuTtIqADSS7hAqL2m7i0y3uOdL2BYhDCJotcZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTM0Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjAxOGMxOTRmLThkMmMtNDM3Yy04NGU1LTRhMzJlMmM1NDZiMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjQwOWExY2UzLWZiMTMtNDcwMC04MzcyLWVkNWM1ZWI3NDE0MHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAw3HIEH4HQ249xMhX2WSlk/h5Pd5uxMB2eJFcS0WvKmKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggtQus6RFWVEpvGy5qgEuys3e5P9Y9g1uTmWR/r1L3O+WiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggcvyZk6/BVesdz6kImuJO3p6+6Tw2yp3VZIEOa4ljIZx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQJO2PI/sNtrB2IE1tmqK40I/GYvhln3FcIJrM46yLsRWrevEGKutLOMXDzVn8J2JcDxvvmpKfZBPhk/OF4SU9V4=</c2pa:manifest></metadata></svg>
