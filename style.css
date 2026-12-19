@@ -224,3 +224,31 @@ body.navmode .toast{bottom:auto;top:calc(116px + var(--st))}
   .cvtext>small{margin-bottom:-8px}
   .cvtext h1{margin:0}
 }
+
+/* gastos por pessoa */
+.gk .hl2{background:#1f3bb3;color:#fff}.gk .hl2 span{color:#dfe5ff}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg);border-radius:14px;padding:4px;border:1px solid var(--line)}
+.seg button{border:0;border-radius:10px;min-height:44px;font-weight:700;background:none;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.seg button[data-q=Dividido][aria-pressed=true]{background:var(--coral)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:15px}
+.kv span{color:var(--mute)}.kv b{text-align:right;font-variant-numeric:tabular-nums}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:4px 0}
+.kv .pos{color:var(--comida)}.kv .neg{color:var(--coral)}
+.xbtns{display:flex;gap:8px;flex-wrap:wrap}
+.xbtns span{background:#ffffff33;border-radius:999px;padding:0 8px;font-size:13px}
+.who{display:inline-block;border-radius:999px;padding:0 8px;font-size:11px;font-weight:700;color:#fff;margin-right:4px;vertical-align:1px}
+.who.Thiago{background:#1f3bb3}.who.Tais{background:#c2366b}.who.Dividido{background:var(--coral)}
+.sent{color:var(--comida);font-size:11px;font-weight:700}
+
+.splitbox{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}
+.splithead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.seg2{display:inline-grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:10px;padding:3px}
+.seg2 button{border:0;background:none;min-width:48px;min-height:36px;border-radius:8px;font-weight:700;color:var(--ink)}
+.seg2 button[aria-pressed=true]{background:var(--coral);color:#fff}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick button{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:6px 10px;min-height:36px;font-size:13px;font-weight:600;color:var(--ink)}
+.splitrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.splitbox .note{margin:0}
+.splitbox .note.bad{color:var(--coral);font-weight:600}
+.splitrow i{font-style:normal}

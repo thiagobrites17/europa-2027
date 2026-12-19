@@ -26,7 +26,7 @@
 | 🗓️ | **Roteiro dia a dia** | Linha do tempo com horários, tipo de atividade, notas e "feito". Abre sozinho no dia de hoje e mostra a próxima parada. |
 | 🗺️ | **Mapa de ruas** | Pontos numerados do dia, rota a pé completa com distância e tempo de cada trecho. |
 | 🧭 | **Navegação** | Instruções curva a curva em português, com voz, recálculo de rota e previsão de chegada. A pé ou de carro, à sua escolha, com troca durante o trajeto. Atalhos para Waze e Google Maps. |
-| 💶 | **Controle de gastos** | Lançamentos em EUR, CHF ou BRL, saldo da conta global, totais por categoria e por cidade. |
+| 💶 | **Controle de gastos** | Lançamentos em €, de cada um ou divididos (por % ou por valor); saldo do cartão C6 e do dinheiro de cada pessoa, euro médio, totais por tipo e por cidade; envio para a planilha "Cartão C6" com um Ctrl+V. |
 | 📴 | **Sem internet** | Dados e mapas guardados no aparelho; tudo sincroniza quando a conexão volta. |
 | 📊 | **Excel** | Exporta e importa roteiro, gastos e recargas em `.xlsx`. |
 | 🔒 | **Acesso restrito** | Login com Google; só e-mails autorizados leem ou gravam dados. |
@@ -97,6 +97,7 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 
 | Versão | O que mudou |
 |---|---|
+| **v5** | Gastos no formato da planilha "Cartão C6": sempre em €, por pessoa (Thiago/Tais) ou **dividido** (½ ½, por % ou por valor), tipo e pagamento (cartão/dinheiro), saldos e euro médio de cada um · copiar lançamentos direto para as tabelas do Excel (com fórmulas) · importar entradas e lançamentos da planilha |
 | **v4.2** | Novo ícone: ilustração do casal em estilo anime, com avião e o Coliseu |
 | **v4.1** | Atualizações do app chegam na hora (sem esperar o cache do navegador) |
 | **v4** | Capa caricata: mapa com figurinhas dos pontos turísticos (Camp Nou, Duomos, Matterhorn…), bandeiras tremulando e avião/trem animados · botão para o momento atual · voz prefere vozes brasileiras naturais (Edge/Chrome) |

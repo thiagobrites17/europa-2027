@@ -111,7 +111,7 @@ function drawTop() {
   if (f && t < f) c = Math.round((pd(f) - pd(t)) / 864e5) + ' dias para embarcar';
   else if (f && t <= l) c = 'Dia ' + (Math.round((pd(t) - pd(f)) / 864e5) + 1) + ' de ' + S.days.length;
   $('chipCount').textContent = c;
-  const rec = S.recargas.reduce((s, r) => s + (+r.eur || 0), 0);
+  const rec = S.recargas.length;
   $('chipSaldo').textContent = rec ? 'C6 ' + fmt(saldo()) : '';
   $('topSub').textContent = 'Europa 2027' + (S.user?.displayName ? ' · ' + S.user.displayName.split(' ')[0] : '');
 }
@@ -427,36 +427,187 @@ $('voiceSel').onchange = () => { VOICE = VOICES.find(v => v.voiceURI === $('voic
 $('voiceTest').onclick = () => speak('Em cem metros, vire à esquerda na Rambla de Catalunya.');
 $('navVoice').onclick = () => { Nav.voice = !Nav.voice; $('navVoice').setAttribute('aria-pressed', Nav.voice); $('navVoice').textContent = Nav.voice ? '🔊' : '🔇'; };
 
-/* ---------------- Gastos ---------------- */
-const rate = () => { const e = S.recargas.reduce((s, r) => s + (+r.eur || 0), 0), b = S.recargas.reduce((s, r) => s + (+r.brl || 0), 0); return e && b ? b / e : S.cfg.eurBrl; };
-const eurOf = g => g.moeda === 'EUR' ? +g.valor : g.moeda === 'CHF' ? (g.eur ? +g.eur : +g.valor * S.cfg.chfEur) : g.moeda === 'BRL' ? +g.valor / rate() : 0;
-const saldo = () => S.recargas.reduce((s, r) => s + (+r.eur || 0), 0) - S.gastos.filter(g => g.meio === 'Conta global C6' && g.moeda !== 'BRL').reduce((s, g) => s + eurOf(g), 0);
+/* ---------------- Gastos (sempre em €; por pessoa, com divisão) ---------------- */
+const P2 = ['Thiago', 'Tais'];
+const num = s => { s = String(s ?? '').trim().replace(/\s/g, ''); if (!s) return 0; if (/,\d{1,2}$/.test(s) || (s.includes(',') && !s.includes('.'))) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return isNaN(n) ? 0 : n; };
+const brn = n => (+n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+const valOf = g => g.moeda && g.moeda !== 'EUR' ? (g.moeda === 'CHF' ? (g.eur ? +g.eur : +g.valor * S.cfg.chfEur) : 0) : +g.valor || 0; // registros antigos
+const quemOf = g => g.quem || 'Thiago';
+const meioOf = g => /dinheiro/i.test(g.meio || '') ? 'Dinheiro' : 'Cartão';
+const share = (g, p) => {
+  if (quemOf(g) === p) return valOf(g);
+  if (quemOf(g) !== 'Dividido') return 0;
+  const s = g.split; if (!s) return valOf(g) / 2;
+  return s.modo === 'val' ? +s[p] || 0 : valOf(g) * (+s[p] || 0) / 100;
+};
+const eurOf = g => valOf(g);
+const entradas = (p, tipo) => S.recargas.filter(r => (r.pessoa || 'Thiago') === p && (r.tipo || 'Cartão') === tipo);
+const sumE = a => a.reduce((s, r) => s + (+r.eur || 0), 0), sumB = a => a.reduce((s, r) => s + (+r.brl || 0), 0);
+const medio = p => { const a = entradas(p, 'Cartão'), e = sumE(a), b = sumB(a); return e && b ? b / e : S.cfg.eurBrl; };
+function conta(p) {
+  const ce = sumE(entradas(p, 'Cartão')), cb = sumB(entradas(p, 'Cartão'));
+  const de = sumE(entradas(p, 'Dinheiro')), db = sumB(entradas(p, 'Dinheiro'));
+  const sc = S.gastos.filter(g => meioOf(g) === 'Cartão').reduce((s, g) => s + share(g, p), 0);
+  const sd = S.gastos.filter(g => meioOf(g) === 'Dinheiro').reduce((s, g) => s + share(g, p), 0);
+  return { ce, cb, de, db, sc, sd, saldoC: ce - sc, saldoD: de - sd, medio: medio(p), medioD: de && db ? db / de : 0 };
+}
+const saldo = () => P2.reduce((s, p) => s + conta(p).saldoC, 0);
+const rate = () => medio('Thiago');
 const cityOf = date => S.days.find(d => d.date === date)?.city || 'Antes/depois';
+const TIPOC = { 'Alimentação': '#1f9d55', Transporte: '#2f6bff', Turismo: '#ff5a3c', Compras: '#e0a800', Presente: '#c2366b', Hospedagem: '#7a7f93', Outros: '#b7a98c' };
+const tipoOf = g => ({ Comida: 'Alimentação', Passeios: 'Turismo' }[g.cat] || g.cat || 'Outros');
 function bars(el, by, colors) { const mx = Math.max(1, ...Object.values(by)); el.innerHTML = Object.keys(by).sort((a, b) => by[b] - by[a]).map(c => `<div style="--c:${colors?.[c] || '#2f6bff'}"><span>${esc(c)}</span><i style="width:${(by[c] / mx * 100).toFixed(1)}%"></i><em>${fmt(by[c])}</em></div>`).join('') || '<p class="note">Nada ainda.</p>'; }
+const pendingFor = p => S.gastos.filter(g => (quemOf(g) === p || quemOf(g) === 'Dividido') && !(g.exp || {})[p] && g.src !== 'excel').sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.ts || 0) - (b.ts || 0));
+function kv(c, p) {
+  const cls = n => n < 0 ? 'neg' : 'pos';
+  let o = `<span>Entrada no cartão</span><b>${fmt(c.ce)}</b><span>Pago em reais</span><b>${fmt(c.cb, 'BRL')}</b><span>Euro médio</span><b>R$ ${c.medio.toFixed(2).replace('.', ',')}</b>
+    <span>Saída cartão</span><b class="neg">${fmt(-c.sc)}</b><span>Saldo cartão</span><b class="${cls(c.saldoC)}">${fmt(c.saldoC)}</b>`;
+  if (c.de || c.sd) o += `<i class="sep"></i><span>Entrada dinheiro</span><b>${fmt(c.de)}</b><span>Saída dinheiro</span><b class="neg">${fmt(-c.sd)}</b><span>Saldo dinheiro</span><b class="${cls(c.saldoD)}">${fmt(c.saldoD)}</b>`;
+  o += `<i class="sep"></i><span>Gasto total (≈ R$)</span><b>${fmt((c.sc + c.sd) * c.medio, 'BRL')}</b>`;
+  return o;
+}
 function drawGastos() {
-  const rec = S.recargas.reduce((s, r) => s + (+r.eur || 0), 0), tot = S.gastos.reduce((s, g) => s + eurOf(g), 0);
-  const t = today(), f = S.days[0]?.date, l = S.days.at(-1)?.date;
-  const nd = !f || t < f ? 0 : Math.min(Math.round((pd(t < l ? t : l) - pd(f)) / 864e5) + 1, S.days.length);
-  $('g-saldo').textContent = rec ? fmt(saldo()) : '—'; $('g-total').textContent = fmt(tot); $('g-brl').textContent = fmt(tot * rate(), 'BRL'); $('g-dia').textContent = nd ? fmt(tot / nd) : '—';
-  const bc = {}, bcity = {}; S.gastos.forEach(g => { bc[g.cat] = (bc[g.cat] || 0) + eurOf(g); const c = cityOf(g.data); bcity[c] = (bcity[c] || 0) + eurOf(g); });
-  bars($('gbars'), bc, GC); bars($('gcity'), bcity);
-  $('glist').innerHTML = [...S.gastos].sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.ts || 0) - (a.ts || 0)).map(g => `<li><span>${ddmm(g.data)}</span><span>${esc(g.desc)}<small>${esc(g.cat)} · ${esc(g.meio)}${g.moeda !== 'EUR' ? ' · ' + fmt(+g.valor, g.moeda) : ''}${g.por ? ' · ' + esc(g.por.split('@')[0]) : ''}</small></span><b>${fmt(eurOf(g))}</b><button class="x" data-dg="${esc(g.id)}" aria-label="Excluir">✕</button></li>`).join('') || '<li class="note">Nenhum gasto lançado ainda.</li>';
-  $('rlist').innerHTML = [...S.recargas].sort((a, b) => (a.data || '').localeCompare(b.data || '')).map(r => `<li><span>${ddmm(r.data)}</span><span>${fmt(+r.eur)}<small>${r.brl ? fmt(+r.brl, 'BRL') + ' · cotação ' + (r.brl / r.eur).toFixed(3) : ''}</small></span><b></b><button class="x" data-dr="${esc(r.id)}" aria-label="Excluir">✕</button></li>`).join('');
-  $('rplan').textContent = `Planejado na planilha: R$ 3.075,40 por pessoa em euro no C6. Carregado até agora: ${fmt(rec)}.`;
+  const th = conta('Thiago'), ta = conta('Tais');
+  $('g-th').textContent = fmt(th.saldoC); $('g-ta').textContent = fmt(ta.saldoC); $('g-tot').textContent = fmt(th.saldoC + ta.saldoC);
+  $('g-cash').textContent = th.de || th.sd ? fmt(th.saldoD) : '—';
+  $('kvTh').innerHTML = kv(th, 'Thiago'); $('kvTa').innerHTML = kv(ta, 'Tais');
+  const bc = {}, bcity = {}; S.gastos.forEach(g => { const t = tipoOf(g); bc[t] = (bc[t] || 0) + valOf(g); const c = cityOf(g.data); bcity[c] = (bcity[c] || 0) + valOf(g); });
+  bars($('gbars'), bc, TIPOC); bars($('gcity'), bcity);
+  $('glist').innerHTML = [...S.gastos].sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.ts || 0) - (a.ts || 0)).map(g => {
+    const q = quemOf(g), e = g.exp || {}, sent = q === 'Dividido' ? e.Thiago && e.Tais : e[q];
+    return `<li><span>${ddmm(g.data)}</span><span><span class="who ${q}">${q === 'Dividido' ? (g.split && g.split.modo === 'pct' && +g.split.Thiago !== 50 ? `${+g.split.Thiago}/${+g.split.Tais}` : g.split && g.split.modo === 'val' ? 'dividido' : '½ ½') : esc(q)}</span>${esc(g.desc)}<small>${esc(tipoOf(g))} · ${meioOf(g)}${q === 'Dividido' ? ` · Thiago ${fmt(share(g, 'Thiago'))} · Tais ${fmt(share(g, 'Tais'))}` : ''}${g.src === 'excel' ? ' · veio da planilha' : sent ? ' · <span class="sent">✓ na planilha</span>' : ''}</small></span><b>${fmt(valOf(g))}</b><button class="x" data-dg="${esc(g.id)}" aria-label="Excluir">✕</button></li>`;
+  }).join('') || '<li class="note">Nenhum gasto lançado ainda.</li>';
+  $('rlist').innerHTML = [...S.recargas].sort((a, b) => (a.data || '').localeCompare(b.data || '')).map(r => `<li><span>${ddmm(r.data)}</span><span><span class="who ${esc(r.pessoa || 'Thiago')}">${esc(r.pessoa || 'Thiago')}</span>${fmt(+r.eur)} · ${esc(r.tipo || 'Cartão')}<small>${r.brl ? fmt(+r.brl, 'BRL') + ' · R$ ' + (r.brl / r.eur).toFixed(2).replace('.', ',') + ' por €' : ''}${r.src === 'excel' ? ' · da planilha' : ''}</small></span><b></b><button class="x" data-dr="${esc(r.id)}" aria-label="Excluir">✕</button></li>`).join('') || '<li class="note">Nenhuma entrada ainda.</li>';
+  const n1 = pendingFor('Tais').length, n2 = pendingFor('Thiago').length;
+  $('nTa').textContent = n1 ? n1 + ' novo' + (n1 > 1 ? 's' : '') : '0'; $('nTh').textContent = n2 ? n2 + ' novo' + (n2 > 1 ? 's' : '') : '0';
   $('xchf').value = S.cfg.chfEur; $('xbrl').value = S.cfg.eurBrl;
 }
+let quem = 'Thiago';
+let sMode = 'pct';
+function splitVals() { // devolve {modo, Thiago, Tais, ok, msg}
+  const v = num($('gv').value), a = num($('sTh').value), b = num($('sTa').value);
+  if (sMode === 'pct') { const ok = Math.abs(a + b - 100) < 0.01; return { modo: 'pct', Thiago: a, Tais: b, ok, msg: ok ? (v ? `Thiago ${fmt(v * a / 100)} · Tais ${fmt(v * b / 100)}` : '') : `As porcentagens somam ${a + b}% — precisam dar 100%.` }; }
+  const ok = v > 0 && Math.abs(a + b - v) < 0.01; return { modo: 'val', Thiago: Math.round(a * 100) / 100, Tais: Math.round(b * 100) / 100, ok, msg: ok ? `${Math.round(a / v * 100)}% / ${Math.round(b / v * 100)}%` : `Os valores somam ${fmt(a + b)} — o gasto é ${fmt(v)}.` };
+}
+const splitNote = () => {
+  $('gsplit').hidden = quem !== 'Dividido'; if (quem !== 'Dividido') return;
+  $('sTu').textContent = $('sTau').textContent = sMode === 'pct' ? '%' : '€';
+  const s = splitVals(); $('sNote').textContent = s.msg; $('sNote').classList.toggle('bad', !s.ok && !!s.msg);
+};
+const fill = (src, dst) => { const v = num($('gv').value), x = num($(src).value); const tot = sMode === 'pct' ? 100 : v; if (tot) $(dst).value = brn(Math.max(0, tot - x)).replace(/,00$/, ''); splitNote(); };
+$('sTh').oninput = () => fill('sTh', 'sTa'); $('sTa').oninput = () => fill('sTa', 'sTh');
+document.querySelectorAll('.seg2 [data-m]').forEach(b => b.onclick = () => {
+  const v = num($('gv').value), a = num($('sTh').value), c = num($('sTa').value);
+  if (b.dataset.m === sMode) return; sMode = b.dataset.m; document.querySelectorAll('.seg2 [data-m]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (sMode === 'val') { $('sTh').value = v ? brn(v * a / 100) : ''; $('sTa').value = v ? brn(v * c / 100) : ''; } else { $('sTh').value = v && a + c ? Math.round(a / (a + c) * 100) : 50; $('sTa').value = 100 - num($('sTh').value); }
+  splitNote();
+});
+$('sq').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const pc = +b.dataset.p, v = num($('gv').value);
+  if (sMode === 'pct') { $('sTh').value = pc; $('sTa').value = 100 - pc; } else { $('sTh').value = brn(v * pc / 100); $('sTa').value = brn(v - Math.round(v * pc) / 100); } splitNote(); };
+$('gq').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; quem = b.dataset.q; $('gq').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('gp').disabled = false; splitNote(); };
+$('gv').oninput = splitNote;
 $('gdt').value = $('rd').value = today();
 $('fg').onsubmit = e => {
   e.preventDefault();
-  const g = { valor: +$('gv').value, moeda: $('gm').value, desc: $('gd').value.trim(), cat: $('gc').value, meio: $('gp').value, data: $('gdt').value, ts: Date.now(), por: S.user?.email || '' };
-  const ex = +$('geur').value; if (g.moeda === 'CHF' && ex) g.eur = ex;
-  const id = 'g' + uid(); Store.set('gastos', id, g); if (Store.mode === 'local') { reloadLocal(); renderAll(); }
-  $('gv').value = $('gd').value = $('geur').value = ''; toast('Gasto salvo'); $('gv').focus();
+  const v = num($('gv').value); if (!(v > 0)) { $('gv').setCustomValidity('Digite um valor maior que zero'); $('gv').reportValidity(); return; }
+  const g = { valor: Math.round(v * 100) / 100, desc: $('gd').value.trim(), quem, cat: $('gc').value, meio: $('gp').value, data: $('gdt').value, ts: Date.now(), por: S.user?.email || '', exp: {} };
+  if (quem === 'Dividido') { const s = splitVals(); if (!s.ok) { toast(s.msg || 'Confira a divisão'); return; } g.split = { modo: s.modo, Thiago: s.Thiago, Tais: s.Tais }; }
+  Store.set('gastos', 'g' + uid(), g); if (Store.mode === 'local') { reloadLocal(); renderAll(); }
+  $('gv').value = $('gd').value = ''; if (sMode === 'val') document.querySelector('.seg2 [data-m=pct]').click(); $('sTh').value = 50; $('sTa').value = 50; splitNote(); toast(quem === 'Dividido' ? `Dividido: Thiago ${fmt(share(g, 'Thiago'))} · Tais ${fmt(share(g, 'Tais'))}` : 'Gasto salvo'); $('gv').focus();
 };
-$('fr').onsubmit = e => { e.preventDefault(); Store.set('recargas', 'r' + uid(), { eur: +$('re').value, brl: +$('rb').value || 0, data: $('rd').value, ts: Date.now() }); if (Store.mode === 'local') { reloadLocal(); renderAll(); } $('re').value = $('rb').value = ''; };
+$('gv').oninput = () => { $('gv').setCustomValidity(''); if (quem === 'Dividido' && sMode === 'val') fill('sTh', 'sTa'); else splitNote(); };
+// sugere o Tipo pela descrição (até a pessoa escolher manualmente)
+let tipoManual = false;
+const TIPO_RE = [[/uber|taxi|táxi|cabify|metr[oô]|trem|train|renfe|bus|ônibus|onibus|tram|bolt|ferry|barco|funic/i, 'Transporte'], [/pizza|gelato|caf[eé]|restaur|almo[cç]o|jantar|lanche|mercado|carrefour|lidl|agua|água|bar|pub|crepe|krispy|starbucks|burger|tapas|padaria/i, 'Alimentação'], [/zara|h&m|bershka|primark|penneys|nike|adidas|loja|outlet|roupa/i, 'Compras'], [/museu|ingresso|tour|zoo|est[aá]dio|camp nou|san siro|ticket|coliseu|bal[bv]ianello|gornergrat|glacier/i, 'Turismo'], [/presente|souvenir|lembran/i, 'Presente'], [/hotel|airbnb|taxa tur|city tax|hostel/i, 'Hospedagem']];
+$('gd').addEventListener('input', () => { if (tipoManual) return; const t = TIPO_RE.find(([re]) => re.test($('gd').value)); if (t) $('gc').value = t[1]; });
+$('gc').addEventListener('change', () => tipoManual = true);
+$('fg').addEventListener('submit', () => { tipoManual = false; });
+$('fr').onsubmit = e => {
+  e.preventDefault(); const eur = num($('re').value); if (!(eur > 0)) return;
+  Store.set('recargas', 'r' + uid(), { pessoa: $('rp').value, tipo: $('rt').value, eur, brl: num($('rb').value), data: $('rd').value, ts: Date.now() });
+  if (Store.mode === 'local') { reloadLocal(); renderAll(); } $('re').value = $('rb').value = ''; toast('Entrada salva');
+};
 $('glist').onclick = e => { const id = e.target.dataset.dg; if (id) { Store.del('gastos', id); reloadLocal(); renderAll(); } };
 $('rlist').onclick = e => { const id = e.target.dataset.dr; if (id) { Store.del('recargas', id); reloadLocal(); renderAll(); } };
-$('fx').onchange = () => { S.cfg = { chfEur: +$('xchf').value || S.cfg.chfEur, eurBrl: +$('xbrl').value || S.cfg.eurBrl }; Store.set('config', 'geral', S.cfg); renderAll(); };
+$('fx').onchange = () => { S.cfg = { chfEur: num($('xchf').value) || S.cfg.chfEur, eurBrl: num($('xbrl').value) || S.cfg.eurBrl }; Store.set('config', 'geral', S.cfg); renderAll(); };
+
+/* --- copiar para a planilha "Cartão C6" (cola direto na tabela, com fórmulas) --- */
+// Colunas da aba 2027: TAIS = Descrição | Valor | Valor 2 | Dia ;  THIAGO = Descrição | Valor | Valor 2 | Tipo | Dia | Pagamento
+const C6 = { Tais: { medio: '$C$14' }, Thiago: { medio: '$C$13' } };
+const dmy = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '';
+const cleanTxt = s => String(s || '').replace(/[\t\r\n]+/g, ' ').replace(/^[=+\-@]/, "'$&");
+function rowsFor(p) {
+  return pendingFor(p).map(g => {
+    const v = valOf(g), s = g.split, v2 = `=[@Valor]*${C6[p].medio}`;
+    const valor = quemOf(g) !== 'Dividido' ? brn(v) : !s || (s.modo === 'pct' && +s[p] === 50) ? `=${brn(v)}/2` : s.modo === 'pct' ? `=${brn(v)}*${brn(+s[p]).replace(/,00$/, '')}%` : brn(+s[p]);
+    return p === 'Tais' ? [cleanTxt(g.desc), valor, v2, dmy(g.data)] : [cleanTxt(g.desc), valor, v2, tipoOf(g), dmy(g.data), meioOf(g)];
+  });
+}
+async function copyFor(p) {
+  const list = pendingFor(p);
+  if (!list.length) { $('cpMsg').textContent = `Nada novo para a tabela ${p.toUpperCase()}.`; return; }
+  const tsv = rowsFor(p).map(r => r.join('\t')).join('\r\n');
+  try { await navigator.clipboard.writeText(tsv); }
+  catch { $('cpMsg').textContent = 'O navegador não deixou copiar. Tente de novo tocando no botão.'; return; }
+  for (const g of list) { const exp = { ...(g.exp || {}), [p]: true }; const { id, ...d } = g; Store.set('gastos', id, { ...d, exp }); }
+  if (Store.mode === 'local') { reloadLocal(); renderAll(); }
+  $('cpMsg').textContent = `✓ ${list.length} linha${list.length > 1 ? 's' : ''} copiada${list.length > 1 ? 's' : ''} para a tabela ${p.toUpperCase()}. No Excel: clique na primeira célula vazia de "Descrição" dessa tabela e cole (Ctrl+V).`;
+}
+$('cpTa').onclick = () => copyFor('Tais');
+$('cpTh').onclick = () => copyFor('Thiago');
+$('cpReset').onclick = () => { S.gastos.filter(g => g.src !== 'excel').forEach(g => { const { id, ...d } = g; Store.set('gastos', id, { ...d, exp: {} }); }); if (Store.mode === 'local') { reloadLocal(); renderAll(); } $('cpMsg').textContent = 'Todos os lançamentos do app voltaram a "não enviados".'; };
+
+/* --- trazer da planilha "Cartão C6" --- */
+let pendC6 = null;
+$('impC6').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; $('impC6Msg').textContent = 'Lendo…'; $('impC6Ok').hidden = true; pendC6 = null;
+  try {
+    const X = await loadX(), wb = X.read(await f.arrayBuffer(), { cellDates: true });
+    const name = wb.SheetNames.includes('2027') ? '2027' : wb.SheetNames.at(-1), A = X.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' });
+    const cell = (r, c) => A[r]?.[c];
+    // entradas: rótulos na coluna B (índice 1), valores na C (índice 2)
+    const ent = { Thiago: { Cartão: [], Dinheiro: [] }, Tais: { Cartão: [], Dinheiro: [] } };
+    let sec = 'Cartão';
+    for (let r = 0; r < Math.min(A.length, 60); r++) {
+      const lab = String(cell(r, 1) || '').trim(); if (/^dinheiro/i.test(lab)) sec = 'Dinheiro';
+      const m = lab.match(/^Entrada(?:\s*\((Thiago|Tais)\))?/i); if (!m) continue;
+      const p = m[1] ? (m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()) : (sec === 'Dinheiro' ? (String(A.slice(0, r).reverse().find(x => /dinheiro/i.test(x[1] || ''))?.[1] || '').match(/Tais/i) ? 'Tais' : 'Thiago') : 'Thiago');
+      const v = +cell(r, 2) || 0; ent[p][sec].push(v);
+    }
+    const rec = [];
+    for (const p of P2) for (const t of ['Cartão', 'Dinheiro']) { const [eur, brl] = ent[p][t]; if (eur) rec.push({ id: `c6-${p}-${t}`.toLowerCase().replace('ã', 'a'), pessoa: p, tipo: t, eur: Math.round(eur * 100) / 100, brl: Math.round((brl || 0) * 100) / 100, data: today(), src: 'excel' }); }
+    // tabelas: cabeçalho na linha com "Descrição"; blocos TAIS/THIAGO pela linha de cima
+    const hr = A.findIndex(r => r.some(v => /^Descri/i.test(String(v)))); if (hr < 0) throw new Error('Não achei as tabelas (cabeçalho "Descrição").');
+    const blocks = []; A[hr].forEach((v, c) => { if (/^Descri/i.test(String(v))) { let who = ''; for (let k = c; k >= 0 && !who; k--) { const t = String(A[hr - 1]?.[k] || ''); if (/tais/i.test(t)) who = 'Tais'; else if (/thiago/i.test(t)) who = 'Thiago'; } if (who) blocks.push({ who, c }); } });
+    const col = (b, re) => { for (let k = b.c; k < b.c + 8; k++) if (re.test(String(A[hr][k] || '').trim())) return k; return -1; };
+    const have = new Set(S.gastos.flatMap(g => P2.filter(p => share(g, p)).map(p => `${p}|${norm(g.desc)}|${g.data}|${share(g, p).toFixed(2)}`)));
+    const novos = [];
+    for (const b of blocks.filter((b, i, a) => a.findIndex(x => x.who === b.who) === i)) {
+      const cV = col(b, /^Valor$/i), cD = col(b, /^Dia$/i), cT = col(b, /^Tipo$/i), cP = col(b, /^Pagamento$/i);
+      for (let r = hr + 1; r < A.length; r++) {
+        const desc = String(A[r][b.c] || '').trim(), v = +A[r][cV] || 0; if (!desc && !v) continue;
+        const d = toD(A[r][cD]) || '';
+        const k = `${b.who}|${norm(desc)}|${d}|${v.toFixed(2)}`; if (have.has(k)) continue;
+        novos.push({ id: `x-${b.who}-${r + 1}`.toLowerCase(), valor: Math.round(v * 100) / 100, desc, quem: b.who, cat: cT >= 0 && A[r][cT] ? String(A[r][cT]) : 'Outros', meio: cP >= 0 && /dinheiro/i.test(A[r][cP]) ? 'Dinheiro' : 'Cartão', data: d, ts: Date.now(), src: 'excel', exp: { [b.who]: true } });
+      }
+    }
+    pendC6 = { rec, novos };
+    $('impC6Msg').textContent = `Aba ${name}: ${rec.map(r => `${r.pessoa} ${r.tipo.toLowerCase()} ${fmt(r.eur)} (${fmt(r.brl, 'BRL')})`).join(' · ') || 'nenhuma entrada'}; ${novos.length} lançamento${novos.length === 1 ? '' : 's'} que ainda não estão no app.`;
+    $('impC6Ok').hidden = false;
+  } catch (err) { $('impC6Msg').textContent = 'Erro: ' + (err.message || err); }
+};
+$('impC6Go').onclick = async () => {
+  if (!pendC6) return; $('impC6Go').disabled = true;
+  try {
+    // entradas vindas da planilha substituem as anteriores da planilha
+    S.recargas.filter(r => r.src === 'excel').forEach(r => Store.del('recargas', r.id));
+    await Store.batchSet('recargas', pendC6.rec);
+    if (pendC6.novos.length) await Store.batchSet('gastos', pendC6.novos);
+    $('impC6Msg').textContent = 'Pronto! Entradas e lançamentos da planilha estão no app.'; $('impC6Ok').hidden = true; pendC6 = null;
+    reloadLocal(); renderAll();
+  } catch (e) { $('impC6Msg').textContent = 'Erro ao gravar: ' + e.message; }
+  $('impC6Go').disabled = false;
+};
 
 /* ---------------- Mapas offline ---------------- */
 const t2 = (lat, lng, z) => { const n = 2 ** z; return [Math.floor((lng + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(R(lat)) + 1 / Math.cos(R(lat))) / Math.PI) / 2 * n)]; };
@@ -490,14 +641,15 @@ $('btnExp').onclick = async () => {
     const ro = [['Data', 'Cidade', 'Título do dia', 'Início', 'Fim', 'Atividade', 'Tipo', 'Notas', 'Latitude', 'Longitude', 'Feito', 'ID']];
     S.days.forEach(d => sorted(d).forEach(i => ro.push([d.date, d.city, d.title, i.h, i.f || '', i.t, CATS[i.c] || i.c, i.nota || '', hasLL(i) ? i.lat : '', hasLL(i) ? i.lng : '', i.ok ? 'Sim' : 'Não', i.id])));
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(ro), 'Roteiro App');
-    const ga = [['Data', 'Cidade', 'Descrição', 'Categoria', 'Pago com', 'Valor', 'Moeda', 'EUR', 'Quem', 'ID']]; S.gastos.forEach(g => ga.push([g.data, cityOf(g.data), g.desc, g.cat, g.meio, +g.valor, g.moeda, +eurOf(g).toFixed(2), g.por || '', g.id]));
+    const ga = [['Data', 'Cidade', 'Descrição', 'De quem', 'Tipo', 'Pagamento', 'Valor (€)', 'Thiago (€)', 'Tais (€)', 'ID']]; S.gastos.forEach(g => ga.push([g.data, cityOf(g.data), g.desc, quemOf(g), tipoOf(g), meioOf(g), +valOf(g).toFixed(2), +share(g, 'Thiago').toFixed(2), +share(g, 'Tais').toFixed(2), g.id]));
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(ga), 'Gastos');
-    const re = [['Data', 'EUR', 'R$', 'ID']]; S.recargas.forEach(r => re.push([r.data, +r.eur, +r.brl || '', r.id]));
+    const re = [['Data', 'Quem', 'Onde', 'EUR', 'R$', 'ID']]; S.recargas.forEach(r => re.push([r.data, r.pessoa || 'Thiago', r.tipo || 'Cartão', +r.eur, +r.brl || '', r.id]));
     X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(re), 'Recargas');
     X.writeFile(wb, 'Europa 2027 - app.xlsx');
   } catch (e) { toast('Não foi possível gerar: ' + (e.message || e)); }
 };
 let pending = null;
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const toD = v => { if (v instanceof Date) return ymd(v); if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 864e5)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); } if (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v)) return v.slice(0, 10); const m = String(v || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null; };
 const toHM = v => { if (v instanceof Date) return String(v.getHours()).padStart(2, '0') + ':' + String(v.getMinutes()).padStart(2, '0'); if (typeof v === 'number') { const m = Math.round((v % 1) * 1440); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } const m = String(v || '').match(/(\d{1,2})[:h](\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
 $('imp').onchange = async e => {

@@ -100,37 +100,82 @@
     <!-- Gastos -->
     <section id="v-gastos" class="view" hidden>
       <div class="gk">
-        <div class="hl"><b id="g-saldo">—</b><span>saldo na conta global C6</span></div>
-        <div><b id="g-total">—</b><span>gasto total</span></div>
-        <div><b id="g-brl">—</b><span>em reais</span></div>
-        <div><b id="g-dia">—</b><span>média por dia</span></div>
+        <div class="hl"><b id="g-th">—</b><span>saldo cartão · Thiago</span></div>
+        <div class="hl2"><b id="g-ta">—</b><span>saldo cartão · Tais</span></div>
+        <div><b id="g-tot">—</b><span>saldo total no C6</span></div>
+        <div><b id="g-cash">—</b><span>dinheiro em espécie · Thiago</span></div>
       </div>
-      <h3>Lançar gasto</h3>
+
+      <h3>Lançar gasto (em €)</h3>
       <form class="f" id="fg">
-        <label>Valor<input id="gv" type="number" step="0.01" min="0" inputmode="decimal" required></label>
-        <label>Moeda<select id="gm"><option>EUR</option><option>CHF</option><option>BRL</option></select></label>
-        <label class="full">Descrição<input id="gd" placeholder="Ex.: almoço na Boqueria" required></label>
-        <label>Categoria<select id="gc"><option>Comida</option><option>Transporte</option><option>Passeios</option><option>Hospedagem</option><option>Compras</option><option>Outros</option></select></label>
-        <label>Pago com<select id="gp"><option>Conta global C6</option><option>Dinheiro</option><option>Cartão de crédito</option></select></label>
+        <label>Valor (€)<input id="gv" type="text" inputmode="decimal" placeholder="0,00" required></label>
         <label>Data<input id="gdt" type="date"></label>
-        <label>Debitado em EUR (se CHF)<input id="geur" type="number" step="0.01" min="0" inputmode="decimal" placeholder="opcional"></label>
+        <label class="full">Descrição<input id="gd" placeholder="Ex.: Pizza" required></label>
+        <div class="full seg" role="radiogroup" aria-label="De quem é o gasto" id="gq">
+          <button type="button" data-q="Thiago" aria-pressed="true">Thiago</button>
+          <button type="button" data-q="Tais" aria-pressed="false">Tais</button>
+          <button type="button" data-q="Dividido" aria-pressed="false">Dividir</button>
+        </div>
+        <div class="full splitbox" id="gsplit" hidden>
+          <div class="splithead">
+            <div class="seg2" role="radiogroup" aria-label="Dividir por">
+              <button type="button" data-m="pct" aria-pressed="true">%</button>
+              <button type="button" data-m="val" aria-pressed="false">€</button>
+            </div>
+            <div class="quick" id="sq"><button type="button" data-p="50">50/50</button><button type="button" data-p="60">60/40</button><button type="button" data-p="40">40/60</button><button type="button" data-p="70">70/30</button></div>
+          </div>
+          <div class="splitrow">
+            <label><span>Thiago (<i id="sTu">%</i>)</span><input id="sTh" type="text" inputmode="decimal" value="50"></label>
+            <label><span>Tais (<i id="sTau">%</i>)</span><input id="sTa" type="text" inputmode="decimal" value="50"></label>
+          </div>
+          <p class="note" id="sNote"></p>
+        </div>
+        <label>Tipo<select id="gc"><option>Alimentação</option><option>Transporte</option><option>Turismo</option><option>Compras</option><option>Presente</option><option>Hospedagem</option><option>Outros</option></select></label>
+        <label>Pagamento<select id="gp"><option>Cartão</option><option>Dinheiro</option></select></label>
         <div class="full"><button class="btn pri" type="submit">Salvar gasto</button></div>
       </form>
-      <h3>Por categoria</h3>
+
+      <div class="cards" style="margin-top:16px">
+        <div class="card">
+          <h3>Thiago</h3>
+          <div class="kv" id="kvTh"></div>
+        </div>
+        <div class="card">
+          <h3>Tais</h3>
+          <div class="kv" id="kvTa"></div>
+        </div>
+      </div>
+
+      <h3>Passar para a planilha "Cartão C6"</h3>
+      <div class="card">
+        <p>Copia os lançamentos ainda não enviados no formato da sua tabela (com as fórmulas de Valor 2). No Excel, clique na <b>primeira linha vazia</b> da coluna <b>Descrição</b> da tabela certa e cole (<b>Ctrl+V</b>).</p>
+        <div class="xbtns">
+          <button class="btn blue" id="cpTa">Copiar Tais <span id="nTa"></span></button>
+          <button class="btn blue" id="cpTh">Copiar Thiago <span id="nTh"></span></button>
+        </div>
+        <p class="note" id="cpMsg"></p>
+        <details><summary class="note">Opções</summary>
+          <p><button class="btn" id="cpReset">Marcar tudo como não enviado</button></p>
+        </details>
+      </div>
+
+      <h3>Por tipo</h3>
       <div class="bars" id="gbars"></div>
       <h3>Por cidade</h3>
       <div class="bars" id="gcity"></div>
       <h3>Lançamentos</h3>
       <ul class="glist" id="glist"></ul>
-      <h3>Recargas da conta global</h3>
+
+      <h3>Entradas (recargas)</h3>
       <form class="f" id="fr">
-        <label>Euros recebidos<input id="re" type="number" step="0.01" min="0" inputmode="decimal" required></label>
-        <label>Reais pagos<input id="rb" type="number" step="0.01" min="0" inputmode="decimal"></label>
+        <label>Quem<select id="rp"><option>Thiago</option><option>Tais</option></select></label>
+        <label>Onde<select id="rt"><option>Cartão</option><option>Dinheiro</option></select></label>
+        <label>Euros<input id="re" type="text" inputmode="decimal" placeholder="0,00" required></label>
+        <label>Reais pagos<input id="rb" type="text" inputmode="decimal" placeholder="0,00"></label>
         <label>Data<input id="rd" type="date"></label>
-        <div style="align-self:end"><button class="btn blue" type="submit">Salvar recarga</button></div>
+        <div style="align-self:end"><button class="btn blue" type="submit">Salvar entrada</button></div>
       </form>
       <ul class="glist" id="rlist"></ul>
-      <p class="note" id="rplan"></p>
     </section>
 
     <!-- Mais -->
@@ -149,6 +194,13 @@
           <p style="margin-top:14px"><input type="file" id="imp" accept=".xlsx,.xlsm,.json"></p>
           <p class="note" id="impMsg"></p>
           <div id="impOk" hidden><button class="btn pri" id="impGo">Aplicar no app</button></div>
+        </div>
+        <div class="card">
+          <h3>Trazer da planilha "Cartão C6"</h3>
+          <p>Envie o <b>Cartão C6.xlsx</b>: o app lê a aba de 2027 e traz as entradas (€ e R$) e os lançamentos que ainda não estão aqui.</p>
+          <input type="file" id="impC6" accept=".xlsx,.xlsm">
+          <p class="note" id="impC6Msg"></p>
+          <div id="impC6Ok" hidden><button class="btn pri" id="impC6Go">Aplicar no app</button></div>
         </div>
         <div class="card">
           <h3>Cotações de referência</h3>
