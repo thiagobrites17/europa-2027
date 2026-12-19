@@ -457,7 +457,6 @@ const cityOf = date => S.days.find(d => d.date === date)?.city || 'Antes/depois'
 const TIPOC = { 'Alimentação': '#1f9d55', Transporte: '#2f6bff', Turismo: '#ff5a3c', Compras: '#e0a800', Presente: '#c2366b', Hospedagem: '#7a7f93', Outros: '#b7a98c' };
 const tipoOf = g => ({ Comida: 'Alimentação', Passeios: 'Turismo' }[g.cat] || g.cat || 'Outros');
 function bars(el, by, colors) { const mx = Math.max(1, ...Object.values(by)); el.innerHTML = Object.keys(by).sort((a, b) => by[b] - by[a]).map(c => `<div style="--c:${colors?.[c] || '#2f6bff'}"><span>${esc(c)}</span><i style="width:${(by[c] / mx * 100).toFixed(1)}%"></i><em>${fmt(by[c])}</em></div>`).join('') || '<p class="note">Nada ainda.</p>'; }
-const pendingFor = p => S.gastos.filter(g => (quemOf(g) === p || quemOf(g) === 'Dividido') && !(g.exp || {})[p] && g.src !== 'excel').sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.ts || 0) - (b.ts || 0));
 function kv(c, p) {
   const cls = n => n < 0 ? 'neg' : 'pos';
   let o = `<span>Entrada no cartão</span><b>${fmt(c.ce)}</b><span>Pago em reais</span><b>${fmt(c.cb, 'BRL')}</b><span>Euro médio</span><b>R$ ${c.medio.toFixed(2).replace('.', ',')}</b>
@@ -474,12 +473,10 @@ function drawGastos() {
   const bc = {}, bcity = {}; S.gastos.forEach(g => { const t = tipoOf(g); bc[t] = (bc[t] || 0) + valOf(g); const c = cityOf(g.data); bcity[c] = (bcity[c] || 0) + valOf(g); });
   bars($('gbars'), bc, TIPOC); bars($('gcity'), bcity);
   $('glist').innerHTML = [...S.gastos].sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.ts || 0) - (a.ts || 0)).map(g => {
-    const q = quemOf(g), e = g.exp || {}, sent = q === 'Dividido' ? e.Thiago && e.Tais : e[q];
-    return `<li><span>${ddmm(g.data)}</span><span><span class="who ${q}">${q === 'Dividido' ? (g.split && g.split.modo === 'pct' && +g.split.Thiago !== 50 ? `${+g.split.Thiago}/${+g.split.Tais}` : g.split && g.split.modo === 'val' ? 'dividido' : '½ ½') : esc(q)}</span>${esc(g.desc)}<small>${esc(tipoOf(g))} · ${meioOf(g)}${q === 'Dividido' ? ` · Thiago ${fmt(share(g, 'Thiago'))} · Tais ${fmt(share(g, 'Tais'))}` : ''}${g.src === 'excel' ? ' · veio da planilha' : sent ? ' · <span class="sent">✓ na planilha</span>' : ''}</small></span><b>${fmt(valOf(g))}</b><button class="x" data-dg="${esc(g.id)}" aria-label="Excluir">✕</button></li>`;
+    const q = quemOf(g);
+    return `<li><span>${ddmm(g.data)}</span><span><span class="who ${q}">${q === 'Dividido' ? (g.split && g.split.modo === 'pct' && +g.split.Thiago !== 50 ? `${+g.split.Thiago}/${+g.split.Tais}` : g.split && g.split.modo === 'val' ? 'dividido' : '½ ½') : esc(q)}</span>${esc(g.desc)}<small>${esc(tipoOf(g))} · ${meioOf(g)}${q === 'Dividido' ? ` · Thiago ${fmt(share(g, 'Thiago'))} · Tais ${fmt(share(g, 'Tais'))}` : ''}${g.src === 'excel' ? ' · veio da planilha' : ''}</small></span><b>${fmt(valOf(g))}</b><button class="x" data-dg="${esc(g.id)}" aria-label="Excluir">✕</button></li>`;
   }).join('') || '<li class="note">Nenhum gasto lançado ainda.</li>';
   $('rlist').innerHTML = [...S.recargas].sort((a, b) => (a.data || '').localeCompare(b.data || '')).map(r => `<li><span>${ddmm(r.data)}</span><span><span class="who ${esc(r.pessoa || 'Thiago')}">${esc(r.pessoa || 'Thiago')}</span>${fmt(+r.eur)} · ${esc(r.tipo || 'Cartão')}<small>${r.brl ? fmt(+r.brl, 'BRL') + ' · R$ ' + (r.brl / r.eur).toFixed(2).replace('.', ',') + ' por €' : ''}${r.src === 'excel' ? ' · da planilha' : ''}</small></span><b></b><button class="x" data-dr="${esc(r.id)}" aria-label="Excluir">✕</button></li>`).join('') || '<li class="note">Nenhuma entrada ainda.</li>';
-  const n1 = pendingFor('Tais').length, n2 = pendingFor('Thiago').length;
-  $('nTa').textContent = n1 ? n1 + ' novo' + (n1 > 1 ? 's' : '') : '0'; $('nTh').textContent = n2 ? n2 + ' novo' + (n2 > 1 ? 's' : '') : '0';
   $('xchf').value = S.cfg.chfEur; $('xbrl').value = S.cfg.eurBrl;
 }
 let quem = 'Thiago';
@@ -531,39 +528,15 @@ $('glist').onclick = e => { const id = e.target.dataset.dg; if (id) { Store.del(
 $('rlist').onclick = e => { const id = e.target.dataset.dr; if (id) { Store.del('recargas', id); reloadLocal(); renderAll(); } };
 $('fx').onchange = () => { S.cfg = { chfEur: num($('xchf').value) || S.cfg.chfEur, eurBrl: num($('xbrl').value) || S.cfg.eurBrl }; Store.set('config', 'geral', S.cfg); renderAll(); };
 
-/* --- copiar para a planilha "Cartão C6" (cola direto na tabela, com fórmulas) --- */
-// Colunas da aba 2027: TAIS = Descrição | Valor | Valor 2 | Dia ;  THIAGO = Descrição | Valor | Valor 2 | Tipo | Dia | Pagamento
-const C6 = { Tais: { medio: '$C$14' }, Thiago: { medio: '$C$13' } };
-const dmy = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '';
-const cleanTxt = s => String(s || '').replace(/[\t\r\n]+/g, ' ').replace(/^[=+\-@]/, "'$&");
-function rowsFor(p) {
-  return pendingFor(p).map(g => {
-    const v = valOf(g), s = g.split, v2 = `=[@Valor]*${C6[p].medio}`;
-    const valor = quemOf(g) !== 'Dividido' ? brn(v) : !s || (s.modo === 'pct' && +s[p] === 50) ? `=${brn(v)}/2` : s.modo === 'pct' ? `=${brn(v)}*${brn(+s[p]).replace(/,00$/, '')}%` : brn(+s[p]);
-    return p === 'Tais' ? [cleanTxt(g.desc), valor, v2, dmy(g.data)] : [cleanTxt(g.desc), valor, v2, tipoOf(g), dmy(g.data), meioOf(g)];
-  });
-}
-async function copyFor(p) {
-  const list = pendingFor(p);
-  if (!list.length) { $('cpMsg').textContent = `Nada novo para a tabela ${p.toUpperCase()}.`; return; }
-  const tsv = rowsFor(p).map(r => r.join('\t')).join('\r\n');
-  try { await navigator.clipboard.writeText(tsv); }
-  catch { $('cpMsg').textContent = 'O navegador não deixou copiar. Tente de novo tocando no botão.'; return; }
-  for (const g of list) { const exp = { ...(g.exp || {}), [p]: true }; const { id, ...d } = g; Store.set('gastos', id, { ...d, exp }); }
-  if (Store.mode === 'local') { reloadLocal(); renderAll(); }
-  $('cpMsg').textContent = `✓ ${list.length} linha${list.length > 1 ? 's' : ''} copiada${list.length > 1 ? 's' : ''} para a tabela ${p.toUpperCase()}. No Excel: clique na primeira célula vazia de "Descrição" dessa tabela e cole (Ctrl+V).`;
-}
-$('cpTa').onclick = () => copyFor('Tais');
-$('cpTh').onclick = () => copyFor('Thiago');
-$('cpReset').onclick = () => { S.gastos.filter(g => g.src !== 'excel').forEach(g => { const { id, ...d } = g; Store.set('gastos', id, { ...d, exp: {} }); }); if (Store.mode === 'local') { reloadLocal(); renderAll(); } $('cpMsg').textContent = 'Todos os lançamentos do app voltaram a "não enviados".'; };
-
 /* --- trazer da planilha "Cartão C6" --- */
 let pendC6 = null;
 $('impC6').onchange = async e => {
   const f = e.target.files[0]; if (!f) return; $('impC6Msg').textContent = 'Lendo…'; $('impC6Ok').hidden = true; pendC6 = null;
   try {
     const X = await loadX(), wb = X.read(await f.arrayBuffer(), { cellDates: true });
-    const name = wb.SheetNames.includes('2027') ? '2027' : wb.SheetNames.at(-1), A = X.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' });
+    const name = wb.SheetNames.includes('2027') ? '2027' : wb.SheetNames.at(-1), ws = wb.Sheets[name];
+    if (ws['!ref']) { const rg = X.utils.decode_range(ws['!ref']); rg.s.r = 0; rg.s.c = 0; ws['!ref'] = X.utils.encode_range(rg); } // conta linhas/colunas a partir de A1
+    const A = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
     const cell = (r, c) => A[r]?.[c];
     // entradas: rótulos na coluna B (índice 1), valores na C (índice 2)
     const ent = { Thiago: { Cartão: [], Dinheiro: [] }, Tais: { Cartão: [], Dinheiro: [] } };

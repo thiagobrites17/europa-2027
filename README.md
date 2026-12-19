@@ -26,7 +26,7 @@
 | 🗓️ | **Roteiro dia a dia** | Linha do tempo com horários, tipo de atividade, notas e "feito". Abre sozinho no dia de hoje e mostra a próxima parada. |
 | 🗺️ | **Mapa de ruas** | Pontos numerados do dia, rota a pé completa com distância e tempo de cada trecho. |
 | 🧭 | **Navegação** | Instruções curva a curva em português, com voz, recálculo de rota e previsão de chegada. A pé ou de carro, à sua escolha, com troca durante o trajeto. Atalhos para Waze e Google Maps. |
-| 💶 | **Controle de gastos** | Lançamentos em €, de cada um ou divididos (por % ou por valor); saldo do cartão C6 e do dinheiro de cada pessoa, euro médio, totais por tipo e por cidade; envio para a planilha "Cartão C6" com um Ctrl+V. |
+| 💶 | **Controle de gastos** | Lançamentos em €, de cada um ou divididos (por % ou por valor); saldo do cartão C6 e do dinheiro de cada pessoa, euro médio, totais por tipo e por cidade; a planilha "Cartão C6" se atualiza sozinha com os lançamentos do app. |
 | 📴 | **Sem internet** | Dados e mapas guardados no aparelho; tudo sincroniza quando a conexão volta. |
 | 📊 | **Excel** | Exporta e importa roteiro, gastos e recargas em `.xlsx`. |
 | 🔒 | **Acesso restrito** | Login com Google; só e-mails autorizados leem ou gravam dados. |
@@ -97,7 +97,7 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 
 | Versão | O que mudou |
 |---|---|
-| **v5.3** | Envio para o Excel com as mesmas colunas da planilha (inclui Valor 2 em R$ pelo euro médio de cada um) |
+| **v5.3** | Envio para o Excel com as mesmas colunas da planilha (inclui Valor 2 em R$ pelo euro médio de cada um) · removido o "copiar para a planilha" (não é mais necessário) |
 | **v5.2** | Planilha "Cartão C6" automática: o Excel busca os lançamentos e entradas do app sozinho (Power Query, link secreto só leitura) |
 | **v5.1** | Divisão de gastos por porcentagem ou valor |
 | **v5** | Gastos no formato da planilha "Cartão C6": sempre em €, por pessoa (Thiago/Tais) ou **dividido** (½ ½, por % ou por valor), tipo e pagamento (cartão/dinheiro), saldos e euro médio de cada um · copiar lançamentos direto para as tabelas do Excel (com fórmulas) · importar entradas e lançamentos da planilha |
