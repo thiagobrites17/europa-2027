@@ -59,6 +59,12 @@
   </header>
 
   <main>
+    <!-- Geral -->
+    <section id="v-geral" class="view" hidden>
+      <p class="gintro" id="gintro"></p>
+      <ol class="gtl" id="gtl"></ol>
+    </section>
+
     <!-- Roteiro -->
     <section id="v-roteiro" class="view">
       <div class="dayhead">
@@ -230,6 +236,7 @@
   </main>
 
   <nav class="tabbar" role="tablist">
+    <button role="tab" data-v="geral" aria-selected="false"><i>✈</i>Geral</button>
     <button role="tab" data-v="roteiro" aria-selected="true"><i>☰</i>Roteiro</button>
     <button role="tab" data-v="mapa" aria-selected="false"><i>⌖</i>Mapa</button>
     <button role="tab" data-v="gastos" aria-selected="false"><i>€</i>Gastos</button>

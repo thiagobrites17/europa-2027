@@ -22,6 +22,7 @@
 
 | | Recurso | Detalhes |
 |---|---|---|
+| ✈️ | **Roteiro geral** | Primeira aba: onde vocês estarão em cada período (cidade, dias, hotel, bate-voltas) e todos os deslocamentos com horários. |
 | 🧭 | **Capa ilustrada** | Mapa caricato com figurinhas dos pontos turísticos, bandeiras tremulando e avião/trem animados; destaca onde vocês estão hoje e leva direto para o dia atual. |
 | 🗓️ | **Roteiro dia a dia** | Linha do tempo com horários, tipo de atividade, notas e "feito". Abre sozinho no dia de hoje e mostra a próxima parada. |
 | 🗺️ | **Mapa de ruas** | Pontos numerados do dia, rota a pé completa com distância e tempo de cada trecho. |
@@ -97,6 +98,7 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 
 | Versão | O que mudou |
 |---|---|
+| **v5.4** | Nova aba **Geral** (roteiro geral: bases, datas, hotel e deslocamentos com horários) como primeira aba |
 | **v5.3** | Envio para o Excel com as mesmas colunas da planilha (inclui Valor 2 em R$ pelo euro médio de cada um) · removido o "copiar para a planilha" (não é mais necessário) |
 | **v5.2** | Planilha "Cartão C6" automática: o Excel busca os lançamentos e entradas do app sozinho (Power Query, link secreto só leitura) |
 | **v5.1** | Divisão de gastos por porcentagem ou valor |

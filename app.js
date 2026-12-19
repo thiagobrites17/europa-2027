@@ -96,8 +96,9 @@ function saveDay(day) { Store.set('dias', day.date, { date: day.date, title: day
 function show(v) {
   S.view = v;
   for (const b of document.querySelectorAll('.tabbar button')) b.setAttribute('aria-selected', b.dataset.v === v);
-  for (const x of ['roteiro', 'mapa', 'gastos', 'mais']) $('v-' + x).hidden = x !== v;
-  $('topTitle').textContent = { roteiro: 'Roteiro', mapa: 'Mapa', gastos: 'Gastos', mais: 'Mais' }[v];
+  for (const x of ['geral', 'roteiro', 'mapa', 'gastos', 'mais']) $('v-' + x).hidden = x !== v;
+  $('topTitle').textContent = { geral: 'Roteiro geral', roteiro: 'Roteiro', mapa: 'Mapa', gastos: 'Gastos', mais: 'Mais' }[v];
+  if (v === 'geral') drawGeral();
   $('days').style.display = v === 'roteiro' || v === 'mapa' ? '' : 'none';
   document.body.classList.toggle('mapmode', v === 'mapa');
   if (v === 'mapa') Map_.open();
@@ -170,6 +171,50 @@ document.addEventListener('click', e => {
   const m = e.target.closest('[data-map]'); if (m) { const it = curDay().items.find(i => i.id === m.dataset.map); show('mapa'); Map_.focus(it); return; }
   const ed = e.target.closest('[data-ed]'); if (ed) openItem(ed.dataset.ed);
 });
+
+
+/* ---------------- Roteiro geral (onde estaremos + deslocamentos) ---------------- */
+const BASE = { Girona: 'Barcelona', Como: 'Milão', Blausee: 'Zermatt' }; // bate-voltas ficam dentro da cidade-base
+const CTRY = { Barcelona: ['#e0a800', 'Espanha'], Girona: ['#e0a800', 'Espanha'], 'Florença': ['#1f9d55', 'Itália'], 'Milão': ['#1f9d55', 'Itália'], Como: ['#1f9d55', 'Itália'], Zermatt: ['#da291c', 'Suíça'], Blausee: ['#da291c', 'Suíça'], Genebra: ['#da291c', 'Suíça'], Zurique: ['#da291c', 'Suíça'], Dublin: ['#169b62', 'Irlanda'], Brasil: ['#1f3bb3', 'Brasil'] };
+const isMove = i => i.c === 'viagem' || (i.c === 'desloc' && /aeroporto|esta[cç][aã]o|rodovi/i.test(i.t));
+const moveIcon = t => /voo|avi[aã]o|aeroporto|barajas|guarulhos|confins|el prat/i.test(t) ? '✈' : /barco|ferry/i.test(t) ? '⛴' : /trem|cercan|metr/i.test(t) ? '🚆' : '🚗';
+function stays2() {
+  const out = [];
+  S.days.forEach((d, k) => {
+    let base = BASE[d.city] || d.city;
+    if (d.city === 'Brasil') base = k === 0 ? 'Brasil·ida' : 'Brasil·volta';
+    const l = out.at(-1);
+    if (l && l.base === base) l.days.push(d); else out.push({ base, days: [d] });
+  });
+  return out;
+}
+function drawGeral() {
+  if (!S.days.length) { $('gtl').innerHTML = '<li class="note">Sem roteiro ainda.</li>'; return; }
+  const t = today(), blocks = stays2();
+  const nCities = new Set(blocks.map(b => b.base).filter(b => !b.startsWith('Brasil'))).size;
+  $('gintro').textContent = `${ddmm(S.days[0].date)} a ${ddmm(S.days.at(-1).date)} · ${nCities} bases · toque num bloco para ver os dias.`;
+  $('gtl').innerHTML = blocks.map(b => {
+    const first = b.days[0].date, last = b.days.at(-1).date, isBr = b.base.startsWith('Brasil');
+    const name = isBr ? (b.base.endsWith('ida') ? 'Saída do Brasil' : 'Volta para casa') : b.base;
+    const [col, pais] = CTRY[isBr ? 'Brasil' : b.base] || ['#7a7f93', ''];
+    const now = t >= first && t <= last, past = t > last;
+    const hotelIt = b.days.flatMap(d => d.items).find(i => i.c === 'hotel' && /check-?in/i.test(i.t) && /\s[—–]\s/.test(i.t));
+    const hotel = hotelIt ? hotelIt.t.split(/\s[—–]\s/).pop() : '';
+    const sides = [...new Set(b.days.map(d => d.city).filter(c => BASE[c]))];
+    const wd = s => WD[pd(s).getDay()];
+    const moves = b.days.flatMap(d => sorted(d).filter(isMove).map(i => ({ d, i })));
+    return `<li class="gst${now ? ' now' : ''}${past ? ' past' : ''}" style="--c:${col}">
+      <span class="pin">${isBr ? '✈' : esc(b.base[0])}</span>
+      <div class="gcard" data-goday="${esc(first)}">
+        <h3>${esc(name)}${now ? '<span class="gnow">agora</span>' : ''}<small>${esc(pais)}</small></h3>
+        <div class="gdates">${ddmm(first)} ${wd(first)}${first !== last ? ` → ${ddmm(last)} ${wd(last)}` : ''} · ${b.days.length} ${b.days.length > 1 ? 'dias' : 'dia'}</div>
+        ${isBr ? '' : `<div class="ghotel">🏨 ${hotel ? esc(hotel) : 'Hotel a definir'}${sides.length ? ` · bate-volta: ${sides.map(esc).join(', ')}` : ''}</div>`}
+        ${moves.length ? `<ul class="gmv">${moves.map(({ d, i }) => `<li class="${BASE[d.city] ? 'side' : ''}" data-goday="${esc(d.date)}"><span class="t">${esc(i.h)}${i.f ? `–${esc(i.f)}` : ''}<small>${ddmm(d.date)} ${wd(d.date)}</small></span><span class="d"><b>${moveIcon(i.t)} ${esc(i.t)}</b>${i.nota ? `<span>${esc(i.nota)}</span>` : ''}</span></li>`).join('')}</ul>` : ''}
+      </div></li>`;
+  }).join('');
+  if (!drawGeral.done) { drawGeral.done = true; $('gtl').querySelector('.now')?.scrollIntoView({ block: 'center' }); }
+}
+$('gtl').onclick = e => { const el = e.target.closest('[data-goday]'); if (!el) return; S.sel = el.dataset.goday; show('roteiro'); drawDays(); drawDay(); };
 
 /* --- editar atividade --- */
 let editing = null;
@@ -726,7 +771,7 @@ $('impGo').onclick = async () => {
 $('btnOut').onclick = () => Store.logout();
 
 /* ---------------- Início ---------------- */
-function renderAll() { pushXL(); drawCoverNow(); drawTop(); drawDays(); drawDay(); drawGastos(); if (S.view === 'mapa' && !Nav.on) Map_.drawDay(false); }
+function renderAll() { pushXL(); drawCoverNow(); if (S.view === 'geral') drawGeral(); drawTop(); drawDays(); drawDay(); drawGastos(); if (S.view === 'mapa' && !Nav.on) Map_.drawDay(false); }
 function pickSel() { if (S.sel && S.days.some(d => d.date === S.sel)) return; S.sel = S.days.find(d => d.date === today())?.date || S.days[0]?.date || null; }
 
 function showDenied(email) {
@@ -768,7 +813,7 @@ function drawCoverNow() {
 function enterApp(sel) {
   $('cover').hidden = true; $('app').hidden = false;
   if (sel) S.sel = sel; else { S.sel = null; pickSel(); }
-  show('roteiro'); renderAll();
+  show(sel || phase() === 'during' ? 'roteiro' : 'geral'); renderAll();
 }
 $('cvGo').onclick = () => enterApp(null);
 $('toCover').onclick = () => showCover();
@@ -793,7 +838,7 @@ async function boot() {
     Store.watch('recargas', rows => { S.recargas = rows; S.gotR = true; renderAll(); });
     Store.watchDoc('config/geral', c => { if (c) { S.cfg = { ...S.cfg, ...c }; drawGastos(); } });
     Store.watchDoc('config/export', c => { XKEY = c?.key || null; drawXL(); if (XKEY) pushXL(true); });
-    const h = location.hash.slice(1); if (['roteiro', 'mapa', 'gastos', 'mais'].includes(h)) { $('app').hidden = false; show(h); } else showCover();
+    const h = location.hash.slice(1); if (['geral', 'roteiro', 'mapa', 'gastos', 'mais'].includes(h)) { $('app').hidden = false; show(h); } else showCover();
   });
   setInterval(() => { if (S.view === 'roteiro') drawDay(); drawTop(); }, 60000);
 }
