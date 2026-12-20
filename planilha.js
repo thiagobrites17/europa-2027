@@ -69,8 +69,8 @@ export function consultas(projeto, k) {
   return {
     AppThiago: mGastos(projeto, k, 'Thiago', ['Descrição', 'Valor', 'Valor 2', 'Tipo', 'Dia', 'Pagamento', 'Obs', 'ID'],
       [tx('Descrição'), nm('Valor'), nm('Valor 2'), tx('Tipo'), dt('Dia'), tx('Pagamento'), tx('Obs'), tx('ID')].join(', ')),
-    AppTais: mGastos(projeto, k, 'Tais', ['Descrição', 'Valor', 'Valor 2', 'Dia', 'Obs', 'ID'],
-      [tx('Descrição'), nm('Valor'), nm('Valor 2'), dt('Dia'), tx('Obs'), tx('ID')].join(', ')),
+    AppTais: mGastos(projeto, k, 'Tais', ['Descrição', 'Valor', 'Valor 2', 'Tipo', 'Dia', 'Pagamento', 'Obs', 'ID'],
+      [tx('Descrição'), nm('Valor'), nm('Valor 2'), tx('Tipo'), dt('Dia'), tx('Pagamento'), tx('Obs'), tx('ID')].join(', ')),
     AppEntradas: `let
 ${mBase(projeto, k)}
     Linhas = List.Transform(Ler("recargas"), each let f = [fields] in [
@@ -109,9 +109,10 @@ export function macroModulo(projeto, k) {
 Option Explicit
 
 Private Const BASE As String = "https://firestore.googleapis.com/v1/projects/${projeto}/databases/(default)/documents/trips/${k}/"
-Private Const FOTO As String = "_sync"
+Private Const ABA_SYNC As String = "_sync"
 Private emSync As Boolean
 Private falhou As Boolean
+Private apagados As Object
 
 Public Sub AoAbrir()
     On Error GoTo fim
@@ -197,7 +198,6 @@ Private Sub Enviar()
     If Not en Is Nothing Then EnviarEntradas en, foto
 End Sub
 
-Private apagados As Object
 
 ' lê a foto sem criar chave nova (o Dictionary cria ao ler uma chave que não existe)
 Private Function Foto1(ByVal foto As Object, ByVal chave As String) As String
@@ -209,34 +209,31 @@ Private Function ApagadoAntes(ByVal id As String) As Boolean
 End Function
 
 Private Sub EnviarGasto(ByVal id As String, ByVal rowsTh As Object, ByVal rowsTa As Object, ByVal temT As Boolean, ByVal temA As Boolean)
-    Dim r As Object, campos As String, mascara As String, novoId As String
+    Dim r As Object, campos As String, mk As String, novoId As String
     If temT Then Set r = rowsTh(id) Else Set r = rowsTa(id)
     campos = """desc"":" & S(r("desc")) & ",""data"":" & S(r("data"))
-    mascara = "desc,data"
-    If temT Then
-        campos = campos & ",""cat"":" & S(rowsTh(id)("tipo")) & ",""meio"":" & S(rowsTh(id)("pag"))
-        mascara = mascara & ",cat,meio"
-    End If
+    mk = "desc,data"
+    campos = campos & ",""cat"":" & S(r("tipo")) & ",""meio"":" & S(r("pag"))
+    mk = mk & ",cat,meio"
     If temT And temA Then
         Dim vT As Double, vA As Double
         vT = rowsTh(id)("valor"): vA = rowsTa(id)("valor")
         campos = campos & ",""quem"":" & S("Dividido") & ",""valor"":" & N(vT + vA) & _
                  ",""split"":{""mapValue"":{""fields"":{""modo"":" & S("val") & ",""Thiago"":" & N(vT) & ",""Tais"":" & N(vA) & "}}}"
-        mascara = mascara & ",quem,valor,split"
+        mk = mk & ",quem,valor,split"
     ElseIf temT Then
         campos = campos & ",""quem"":" & S("Thiago") & ",""valor"":" & N(rowsTh(id)("valor"))
-        mascara = mascara & ",quem,valor,split"
+        mk = mk & ",quem,valor,split"
     Else
         campos = campos & ",""quem"":" & S("Tais") & ",""valor"":" & N(rowsTa(id)("valor"))
-        mascara = mascara & ",quem,valor,split"
+        mk = mk & ",quem,valor,split"
     End If
     If Left(id, 4) = "novo" Then
         novoId = "x" & Format(Now, "yymmddhhnnss") & Int(Rnd() * 9000 + 1000)
-        If Not temT Then campos = campos & ",""cat"":" & S("Outros") & ",""meio"":" & S("Cartão")
         campos = campos & ",""ts"":{""integerValue"":""" & Agora() & """},""src"":" & S("excel")
         Http "PATCH", "gastos/" & novoId, "{""fields"":{" & campos & "}}"
     Else
-        Http "PATCH", "gastos/" & id & "?" & Mascara(mascara), "{""fields"":{" & campos & "}}"
+        Http "PATCH", "gastos/" & id & "?" & Mascara(mk), "{""fields"":{" & campos & "}}"
     End If
 End Sub
 
@@ -273,7 +270,7 @@ End Sub
 Private Function Linhas(ByVal lo As ListObject, ByVal pessoa As String) As Object
     Dim d As Object, i As Long, id As String, r As Object, cols As Variant
     Set d = CreateObject("Scripting.Dictionary")
-    If pessoa = "Thiago" Then cols = Array("Descrição", "Valor", "Tipo", "Dia", "Pagamento") Else cols = Array("Descrição", "Valor", "Dia")
+    cols = Array("Descrição", "Valor", "Tipo", "Dia", "Pagamento")
     For i = 1 To lo.ListRows.Count
         If Trim(CStr(Cel(lo, i, "Descrição"))) <> "" Or Trim(CStr(Cel(lo, i, "Valor"))) <> "" Then
             id = Trim(CStr(Cel(lo, i, "ID")))
@@ -282,10 +279,8 @@ Private Function Linhas(ByVal lo As ListObject, ByVal pessoa As String) As Objec
             r("desc") = CStr(Cel(lo, i, "Descrição"))
             r("valor") = Val2(Cel(lo, i, "Valor"))
             r("data") = DataISO(Cel(lo, i, "Dia"))
-            If pessoa = "Thiago" Then
-                r("tipo") = IIf(Trim(CStr(Cel(lo, i, "Tipo"))) = "", "Outros", CStr(Cel(lo, i, "Tipo")))
-                r("pag") = IIf(LCase(Trim(CStr(Cel(lo, i, "Pagamento")))) = "dinheiro", "Dinheiro", "Cartão")
-            End If
+            r("tipo") = IIf(Trim(CStr(Cel(lo, i, "Tipo"))) = "", "Outros", CStr(Cel(lo, i, "Tipo")))
+            r("pag") = IIf(LCase(Trim(CStr(Cel(lo, i, "Pagamento")))) = "dinheiro", "Dinheiro", "Cartão")
             r("sig") = Assinatura(lo, i, cols)
             Set d(id) = r
         End If
@@ -309,35 +304,35 @@ Private Function Cel(ByVal lo As ListObject, ByVal i As Long, ByVal coluna As St
 End Function
 
 Private Function Assinatura(ByVal lo As ListObject, ByVal i As Long, ByVal cols As Variant) As String
-    Dim c As Variant, s As String, v As Variant
+    Dim c As Variant, acc As String, v As Variant
     For Each c In cols
         v = Cel(lo, i, CStr(c))
         If IsDate(v) And VarType(v) = vbDate Then v = Format(v, "yyyy-mm-dd")
         If IsNumeric(v) And VarType(v) <> vbString Then v = Trim(Str(Round(CDbl(v), 2)))
-        s = s & CStr(v) & "¦"
+        acc = acc & CStr(v) & "¦"
     Next
-    Assinatura = s
+    Assinatura = acc
 End Function
 
 ' ---------- foto do que veio do app (para achar mudanças) ----------
 Private Sub GravarFoto()
-    Dim ws As Worksheet, n As Long, i As Long, nome As Variant, lo As ListObject, cols As Variant, prefixo As String
-    Set ws = Aba(FOTO)
+    Dim ws As Worksheet, lin As Long, i As Long, nome As Variant, lo As ListObject, cols As Variant, prefixo As String
+    Set ws = Aba(ABA_SYNC)
     ws.Cells.ClearContents
-    n = 2
+    lin = 2
     For Each nome In Array("AppThiago", "AppTais", "AppEntradas")
         Set lo = Tabela(CStr(nome))
         If Not lo Is Nothing Then
             Select Case nome
                 Case "AppThiago": cols = Array("Descrição", "Valor", "Tipo", "Dia", "Pagamento"): prefixo = "Thiago"
-                Case "AppTais": cols = Array("Descrição", "Valor", "Dia"): prefixo = "Tais"
+                Case "AppTais": cols = Array("Descrição", "Valor", "Tipo", "Dia", "Pagamento"): prefixo = "Tais"
                 Case Else: cols = Array("Pessoa", "Onde", "Euros", "Reais", "Data"): prefixo = "Entradas"
             End Select
             For i = 1 To lo.ListRows.Count
                 If Trim(CStr(Cel(lo, i, "ID"))) <> "" Then
-                    ws.Cells(n, 1).Value = prefixo & "|" & Trim(CStr(Cel(lo, i, "ID")))
-                    ws.Cells(n, 2).Value = "'" & Assinatura(lo, i, cols)
-                    n = n + 1
+                    ws.Cells(lin, 1).Value = prefixo & "|" & Trim(CStr(Cel(lo, i, "ID")))
+                    ws.Cells(lin, 2).Value = "'" & Assinatura(lo, i, cols)
+                    lin = lin + 1
                 End If
             Next
         End If
@@ -345,23 +340,23 @@ Private Sub GravarFoto()
 End Sub
 
 Private Function LerFoto() As Object
-    Dim d As Object, ws As Worksheet, n As Long
+    Dim d As Object, ws As Worksheet, lin As Long
     Set d = CreateObject("Scripting.Dictionary")
-    Set ws = Aba(FOTO)
-    n = 2
-    Do While ws.Cells(n, 1).Value <> ""
-        d(CStr(ws.Cells(n, 1).Value)) = CStr(ws.Cells(n, 2).Value)
-        n = n + 1
+    Set ws = Aba(ABA_SYNC)
+    lin = 2
+    Do While ws.Cells(lin, 1).Value <> ""
+        d(CStr(ws.Cells(lin, 1).Value)) = CStr(ws.Cells(lin, 2).Value)
+        lin = lin + 1
     Loop
     Set LerFoto = d
 End Function
 
 Private Function Pendente() As Boolean
-    Pendente = (Aba(FOTO).Range("D1").Value = "PENDENTE")
+    Pendente = (Aba(ABA_SYNC).Range("D1").Value = "PENDENTE")
 End Function
 
 Private Sub MarcarPendente(ByVal sim As Boolean)
-    Aba(FOTO).Range("D1").Value = IIf(sim, "PENDENTE", "")
+    Aba(ABA_SYNC).Range("D1").Value = IIf(sim, "PENDENTE", "")
 End Sub
 
 Private Function Aba(ByVal nome As String) As Worksheet
@@ -405,11 +400,11 @@ erro:
 End Sub
 
 Private Function Mascara(ByVal campos As String) As String
-    Dim c As Variant, s As String
+    Dim c As Variant, acc As String
     For Each c In Split(campos, ",")
-        s = s & IIf(s = "", "", "&") & "updateMask.fieldPaths=" & c
+        acc = acc & IIf(acc = "", "", "&") & "updateMask.fieldPaths=" & c
     Next
-    Mascara = s
+    Mascara = acc
 End Function
 
 Private Function S(ByVal v As Variant) As String

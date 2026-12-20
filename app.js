@@ -1,7 +1,6 @@
 // Europa 2027 — app de viagem (roteiro, mapa, navegação a pé, gastos)
 import { firebaseConfig, ALLOWED } from './config.js';
 import { drawCover } from './cover.js';
-import { regras, consultas, macroModulo, macroEstaPastaDeTrabalho } from './planilha.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -570,114 +569,8 @@ $('glist').onclick = e => { const id = e.target.dataset.dg; if (id) { Store.del(
 $('rlist').onclick = e => { const id = e.target.dataset.dr; if (id) { Store.del('recargas', id); reloadLocal(); renderAll(); } };
 $('fx').onchange = () => { S.cfg = { chfEur: num($('xchf').value) || S.cfg.chfEur, eurBrl: num($('xbrl').value) || S.cfg.eurBrl }; Store.set('config', 'geral', S.cfg); renderAll(); };
 
-/* --- trazer da planilha "Cartão C6" --- */
-let pendC6 = null;
-$('impC6').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return; $('impC6Msg').textContent = 'Lendo…'; $('impC6Ok').hidden = true; pendC6 = null;
-  try {
-    const X = await loadX(), wb = X.read(await f.arrayBuffer(), { cellDates: true });
-    const name = wb.SheetNames.includes('2027') ? '2027' : wb.SheetNames.at(-1), ws = wb.Sheets[name];
-    if (ws['!ref']) { const rg = X.utils.decode_range(ws['!ref']); rg.s.r = 0; rg.s.c = 0; ws['!ref'] = X.utils.encode_range(rg); } // conta linhas/colunas a partir de A1
-    const A = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
-    const cell = (r, c) => A[r]?.[c];
-    // entradas: rótulos na coluna B (índice 1), valores na C (índice 2)
-    const ent = { Thiago: { Cartão: [], Dinheiro: [] }, Tais: { Cartão: [], Dinheiro: [] } };
-    let sec = 'Cartão';
-    for (let r = 0; r < Math.min(A.length, 60); r++) {
-      const lab = String(cell(r, 1) || '').trim(); if (/^dinheiro/i.test(lab)) sec = 'Dinheiro';
-      const m = lab.match(/^Entrada(?:\s*\((Thiago|Tais)\))?/i); if (!m) continue;
-      const p = m[1] ? (m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()) : (sec === 'Dinheiro' ? (String(A.slice(0, r).reverse().find(x => /dinheiro/i.test(x[1] || ''))?.[1] || '').match(/Tais/i) ? 'Tais' : 'Thiago') : 'Thiago');
-      const v = +cell(r, 2) || 0; ent[p][sec].push(v);
-    }
-    const rec = [];
-    for (const p of P2) for (const t of ['Cartão', 'Dinheiro']) { const [eur, brl] = ent[p][t]; if (eur) rec.push({ id: `c6-${p}-${t}`.toLowerCase().replace('ã', 'a'), pessoa: p, tipo: t, eur: Math.round(eur * 100) / 100, brl: Math.round((brl || 0) * 100) / 100, data: today(), src: 'excel' }); }
-    // tabelas: cabeçalho na linha com "Descrição"; blocos TAIS/THIAGO pela linha de cima
-    const hr = A.findIndex(r => r.some(v => /^Descri/i.test(String(v)))); if (hr < 0) throw new Error('Não achei as tabelas (cabeçalho "Descrição").');
-    const blocks = []; A[hr].forEach((v, c) => { if (/^Descri/i.test(String(v))) { let who = ''; for (let k = c; k >= 0 && !who; k--) { const t = String(A[hr - 1]?.[k] || ''); if (/tais/i.test(t)) who = 'Tais'; else if (/thiago/i.test(t)) who = 'Thiago'; } if (who) blocks.push({ who, c }); } });
-    const col = (b, re) => { for (let k = b.c; k < b.c + 8; k++) if (re.test(String(A[hr][k] || '').trim())) return k; return -1; };
-    const have = new Set(S.gastos.flatMap(g => P2.filter(p => share(g, p)).map(p => `${p}|${norm(g.desc)}|${g.data}|${share(g, p).toFixed(2)}`)));
-    const novos = [];
-    for (const b of blocks.filter((b, i, a) => a.findIndex(x => x.who === b.who) === i)) {
-      const cV = col(b, /^Valor$/i), cD = col(b, /^Dia$/i), cT = col(b, /^Tipo$/i), cP = col(b, /^Pagamento$/i);
-      for (let r = hr + 1; r < A.length; r++) {
-        const desc = String(A[r][b.c] || '').trim(), v = +A[r][cV] || 0; if (!desc && !v) continue;
-        const d = toD(A[r][cD]) || '';
-        const k = `${b.who}|${norm(desc)}|${d}|${v.toFixed(2)}`; if (have.has(k)) continue;
-        novos.push({ id: `x-${b.who}-${r + 1}`.toLowerCase(), valor: Math.round(v * 100) / 100, desc, quem: b.who, cat: cT >= 0 && A[r][cT] ? String(A[r][cT]) : 'Outros', meio: cP >= 0 && /dinheiro/i.test(A[r][cP]) ? 'Dinheiro' : 'Cartão', data: d, ts: Date.now(), src: 'excel', exp: { [b.who]: true } });
-      }
-    }
-    pendC6 = { rec, novos };
-    $('impC6Msg').textContent = `Aba ${name}: ${rec.map(r => `${r.pessoa} ${r.tipo.toLowerCase()} ${fmt(r.eur)} (${fmt(r.brl, 'BRL')})`).join(' · ') || 'nenhuma entrada'}; ${novos.length} lançamento${novos.length === 1 ? '' : 's'} que ainda não estão no app.`;
-    $('impC6Ok').hidden = false;
-  } catch (err) { $('impC6Msg').textContent = 'Erro: ' + (err.message || err); }
-};
-$('impC6Go').onclick = async () => {
-  if (!pendC6) return; $('impC6Go').disabled = true;
-  try {
-    // entradas vindas da planilha substituem as anteriores da planilha
-    S.recargas.filter(r => r.src === 'excel').forEach(r => Store.del('recargas', r.id));
-    await Store.batchSet('recargas', pendC6.rec);
-    if (pendC6.novos.length) await Store.batchSet('gastos', pendC6.novos);
-    $('impC6Msg').textContent = 'Pronto! Entradas e lançamentos da planilha estão no app.'; $('impC6Ok').hidden = true; pendC6 = null;
-    reloadLocal(); renderAll();
-  } catch (e) { $('impC6Msg').textContent = 'Erro ao gravar: ' + e.message; }
-  $('impC6Go').disabled = false;
-};
-
-
-/* --- espelho para o Excel (Power Query lê um link secreto, só leitura) --- */
-const FB_PROJECT = firebaseConfig?.projectId || '';
-let XKEY = null, xTimer = null, xLast = '';
-const pubURL = k => `https://firestore.googleapis.com/v1/projects/${FB_PROJECT}/databases/(default)/documents/pub/${k}`;
-function rulesText(k) {
-  return `rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email in [${ALLOWED.map(e => `'${e}'`).join(', ')}];
-    }
-    // link secreto, só leitura, usado pelo Excel
-    match /pub/{key} {
-      allow read: if key == '${k}';
-    }
-  }
-}`;
-}
-const mq = (k, lista, cols, tipos) => `let
-    Fonte = Json.Document(Web.Contents("${pubURL(k)}")),
-    Dados = Json.Document(Fonte[fields][json][stringValue]),
-    Tabela = Table.FromRecords(Dados[${lista}], {${cols.map(c => `"${c}"`).join(', ')}}, MissingField.UseNull),
-    Tipos = Table.TransformColumnTypes(Tabela, {${tipos}}, "en-US")
-in
-    Tipos`;
-function drawXL() {
-  if (!XKEY) $('xlStatus').textContent = '';
-  $('cfgC6').hidden = !XKEY || Store.mode !== 'firebase'; if (!XKEY) return;
-  const q = consultas(FB_PROJECT, XKEY);
-  $('cRules').textContent = regras(XKEY, ALLOWED); $('cQTh').textContent = q.AppThiago; $('cQTa').textContent = q.AppTais; $('cQEn').textContent = q.AppEntradas;
-  $('cVba').textContent = macroModulo(FB_PROJECT, XKEY); $('cVba2').textContent = macroEstaPastaDeTrabalho();
-}
-document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); toast('Copiado!'); } catch { toast('Não consegui copiar — selecione o texto e copie.'); } });
-function xlPayload() {
-  const sorted_ = [...S.gastos].sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.ts || 0) - (b.ts || 0));
-  const obs = (g, p) => quemOf(g) !== 'Dividido' ? '' : !g.split || (g.split.modo === 'pct' && +g.split[p] === 50) ? `dividido 50/50 de € ${brn(valOf(g))}` : g.split.modo === 'pct' ? `dividido ${+g.split[p]}% de € ${brn(valOf(g))}` : `dividido (por valor) de € ${brn(valOf(g))}`;
-  const cc = { Thiago: conta('Thiago'), Tais: conta('Tais') };
-  const r2 = n => Math.round(n * 100) / 100;
-  const rows = p => sorted_.filter(g => share(g, p)).map(g => { const v = share(g, p), din = meioOf(g) === 'Dinheiro'; return { 'Descrição': g.desc || '', Valor: r2(v), 'Valor 2': r2(v * (din ? (cc[p].medioD || cc[p].medio) : cc[p].medio)), Tipo: tipoOf(g), Dia: g.data || null, Pagamento: meioOf(g), Obs: obs(g, p) }; });
-  return { atualizado: new Date().toISOString(), tais: rows('Tais').map(({ Tipo, Pagamento, ...r }) => r), thiago: rows('Thiago'), entradas: S.recargas.map(r => ({ Pessoa: r.pessoa || 'Thiago', Onde: r.tipo || 'Cartão', Euros: +r.eur || 0, Reais: +r.brl || 0, Data: r.data || null })) };
-}
-function pushXL(now) {
-  if (!XKEY || Store.mode !== 'firebase' || !S.gotG || !S.gotR) return;
-  clearTimeout(xTimer);
-  xTimer = setTimeout(() => {
-    const p = xlPayload(), sig = JSON.stringify({ ...p, atualizado: 0 });
-    if (sig === xLast) return; xLast = sig;
-    Store.set('pub', XKEY, { json: JSON.stringify(p) });
-    $('xlStatus').textContent = `Planilha Cartão C6: ✓ ligada · última atualização enviada ${new Date().toLocaleString('pt-BR')} · ${p.tais.length} linhas da Tais, ${p.thiago.length} do Thiago.`;
-  }, now ? 0 : 2500);
-}
+/* chave da viagem (gastos e entradas ficam em trips/{chave}, compartilhado com a planilha Cartão C6) */
+let XKEY = null;
 
 /* ---------------- Mapas offline ---------------- */
 const t2 = (lat, lng, z) => { const n = 2 ** z; return [Math.floor((lng + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(R(lat)) + 1 / Math.cos(R(lat))) / Math.PI) / 2 * n)]; };
@@ -763,7 +656,7 @@ $('impGo').onclick = async () => {
 $('btnOut').onclick = () => Store.logout();
 
 /* ---------------- Início ---------------- */
-function renderAll() { pushXL(); drawCoverNow(); if (S.view === 'geral') drawGeral(); drawTop(); drawDays(); drawDay(); drawGastos(); if (S.view === 'mapa' && !Nav.on) Map_.drawDay(false); }
+function renderAll() { drawCoverNow(); if (S.view === 'geral') drawGeral(); drawTop(); drawDays(); drawDay(); drawGastos(); if (S.view === 'mapa' && !Nav.on) Map_.drawDay(false); }
 function pickSel() { if (S.sel && S.days.some(d => d.date === S.sel)) return; S.sel = S.days.find(d => d.date === today())?.date || S.days[0]?.date || null; }
 
 function showDenied(email) {
@@ -854,7 +747,6 @@ async function boot() {
         if (k && !c.migrado) await migrateTrip(k);
         Store.tripKey = k; startMoney();
       }
-      drawXL(); if (XKEY) pushXL(true);
     });
     const h = location.hash.slice(1); if (['geral', 'roteiro', 'mapa', 'gastos', 'mais'].includes(h)) { $('app').hidden = false; show(h); } else showCover();
   });
