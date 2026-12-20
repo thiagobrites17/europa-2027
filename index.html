@@ -188,6 +188,22 @@
           <p class="note" id="impMsg"></p>
           <div id="impOk" hidden><button class="btn pri" id="impGo">Aplicar no app</button></div>
         </div>
+        <div class="card" id="cfgC6" hidden>
+          <details>
+            <summary><h3 style="margin:0">Planilha "Cartão C6" · configuração</h3></summary>
+            <p class="note">Só é preciso uma vez. Os textos já vêm com a chave secreta de vocês.</p>
+            <details><summary><b>1. Regras do Firebase</b></summary><pre id="cRules"></pre><button class="btn" data-copy="cRules">Copiar regras</button></details>
+            <details><summary><b>2. Consultas (Power Query)</b></summary>
+              <p class="note">Em cada consulta: botão direito → Editar → Editor Avançado → apagar tudo → colar → Concluído → Fechar e Carregar.</p>
+              <p><b>AppThiago</b></p><pre id="cQTh"></pre><button class="btn" data-copy="cQTh">Copiar AppThiago</button>
+              <p><b>AppTais</b></p><pre id="cQTa"></pre><button class="btn" data-copy="cQTa">Copiar AppTais</button>
+              <p><b>AppEntradas</b></p><pre id="cQEn"></pre><button class="btn" data-copy="cQEn">Copiar AppEntradas</button></details>
+            <details><summary><b>3. Macro de sincronização</b></summary>
+              <p class="note">Alt+F11 → Inserir → Módulo → renomear para <b>Sincronia</b> → colar o primeiro texto. Depois, dois cliques em <b>EstaPastaDeTrabalho</b> → colar o segundo.</p>
+              <p><b>Módulo Sincronia</b></p><pre id="cVba"></pre><button class="btn" data-copy="cVba">Copiar módulo</button>
+              <p><b>EstaPastaDeTrabalho</b></p><pre id="cVba2"></pre><button class="btn" data-copy="cVba2">Copiar</button></details>
+          </details>
+        </div>
         <div class="card">
           <h3>Trazer da planilha "Cartão C6"</h3>
           <p>Envie o <b>Cartão C6.xlsx</b>: o app lê a aba de 2027 e traz as entradas (€ e R$) e os lançamentos que ainda não estão aqui.</p>

@@ -78,11 +78,12 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 | `index.html` | Estrutura das telas |
 | `style.css` | Visual (tema claro e escuro) |
 | `app.js` | Toda a lógica: dados, mapa, navegação, gastos, Excel |
+| `planilha.js` | Textos de configuração da planilha Cartão C6 (regras, consultas Power Query e macro de sincronização) |
 | `cover.js` · `cover-geo.js` | Capa: desenhos do mapa caricato e contornos dos países |
 | `config.js` | Configuração do Firebase e e-mails autorizados |
 | `sw.js` | Funcionamento offline |
 | `manifest.webmanifest` | Instalação como app |
-| `icon-192.png` · `icon-512.png` | Ícone do app |
+| `icon-192.png` · `icon-512.png` · `icon.svg` | Ícone do app (o `.svg` é o desenho original editável) |
 
 ---
 
@@ -98,6 +99,8 @@ Todos os serviços são gratuitos para uso pessoal. Nenhuma chave secreta fica n
 
 | Versão | O que mudou |
 |---|---|
+| **v6** | Sincronização nos dois sentidos com a planilha "Cartão C6": gastos e entradas num endereço compartilhado; a planilha envia o que mudou ao salvar (macro) e se atualiza com o app ao abrir |
+| **v5.5** | Novo ícone: globo em neon branco com a rota Brasil → Europa e o π (T+T) como selo |
 | **v5.4** | Nova aba **Geral** (roteiro geral: bases, datas, hotel e deslocamentos com horários) como primeira aba · tela Mais mais enxuta (sem os quadros de configuração da planilha e da voz, que já estão definidos) |
 | **v5.3** | Envio para o Excel com as mesmas colunas da planilha (inclui Valor 2 em R$ pelo euro médio de cada um) · removido o "copiar para a planilha" (não é mais necessário) |
 | **v5.2** | Planilha "Cartão C6" automática: o Excel busca os lançamentos e entradas do app sozinho (Power Query, link secreto só leitura) |

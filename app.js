@@ -1,6 +1,7 @@
 // Europa 2027 — app de viagem (roteiro, mapa, navegação a pé, gastos)
 import { firebaseConfig, ALLOWED } from './config.js';
 import { drawCover } from './cover.js';
+import { regras, consultas, macroModulo, macroEstaPastaDeTrabalho } from './planilha.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const $ = id => document.getElementById(id);
@@ -29,7 +30,8 @@ const toast = m => { const t = $('toast'); t.textContent = m; t.hidden = false; 
 
 /* ---------------- Dados (Firebase ou modo local) ---------------- */
 const Store = {
-  mode: 'local', fs: null, db: null, subs: [],
+  mode: 'local', fs: null, db: null, subs: [], tripKey: null,
+  p(col) { return this.tripKey && (col === 'gastos' || col === 'recargas') ? `trips/${this.tripKey}/${col}` : col; },
   async init() {
     if (!firebaseConfig) return;
     const [{ initializeApp }, auth, fs] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
@@ -50,13 +52,15 @@ const Store = {
   },
   logout() { return this.mode === 'local' ? null : this.auth.signOut(this.A); },
   watch(col, cb) {
-    if (this.mode === 'local') { cb(local.get(col)); return; }
+    if (this.mode === 'local') { cb(local.get(col)); return () => { }; }
     const { collection, onSnapshot } = this.fs;
-    this.subs.push(onSnapshot(collection(this.db, col), { includeMetadataChanges: true }, s => {
+    let un; this.subs.push(un = onSnapshot(collection(this.db, this.p(col)), { includeMetadataChanges: true }, s => {
       $('syncState').textContent = s.metadata.hasPendingWrites ? 'Alterações aguardando internet para sincronizar.' : s.metadata.fromCache ? 'Sem internet — mostrando dados guardados no aparelho.' : 'Tudo sincronizado.';
       cb(s.docs.map(d => ({ ...d.data(), id: d.id })));
     }, e => toast('Erro ao ler ' + col + ': ' + e.message)));
+    return un;
   },
+  async getAll(path) { const { collection, getDocs } = this.fs; const s = await getDocs(collection(this.db, path)); return s.docs.map(d => ({ ...d.data(), id: d.id })); },
   watchDoc(path, cb) {
     if (this.mode === 'local') { cb(local.get('config')[0] || null); return; }
     const { doc, onSnapshot } = this.fs;
@@ -65,19 +69,19 @@ const Store = {
   async set(col, id, data) {
     if (this.mode === 'local') return local.put(col, id, data);
     const { doc, setDoc } = this.fs;
-    setDoc(doc(this.db, col, id), data).catch(e => toast('Não salvou: ' + e.message)); // offline: fica na fila e sincroniza depois
+    setDoc(doc(this.db, this.p(col), id), data).catch(e => toast('Não salvou: ' + e.message)); // offline: fica na fila e sincroniza depois
   },
   async del(col, id) {
     if (this.mode === 'local') return local.del(col, id);
     const { doc, deleteDoc } = this.fs;
-    deleteDoc(doc(this.db, col, id)).catch(e => toast('Não excluiu: ' + e.message));
+    deleteDoc(doc(this.db, this.p(col), id)).catch(e => toast('Não excluiu: ' + e.message));
   },
   async batchSet(col, rows) {
     if (this.mode === 'local') { rows.forEach(r => local.put(col, r.id, r)); return; }
     const { doc, writeBatch } = this.fs;
     for (let i = 0; i < rows.length; i += 400) {
       const b = writeBatch(this.db);
-      rows.slice(i, i + 400).forEach(r => { const { id, ...d } = r; b.set(doc(this.db, col, id), d); });
+      rows.slice(i, i + 400).forEach(r => { const { id, ...d } = r; b.set(doc(this.db, this.p(col), id), d); });
       await b.commit();
     }
   },
@@ -648,7 +652,14 @@ const mq = (k, lista, cols, tipos) => `let
     Tipos = Table.TransformColumnTypes(Tabela, {${tipos}}, "en-US")
 in
     Tipos`;
-function drawXL() { if (!XKEY) $('xlStatus').textContent = ''; }
+function drawXL() {
+  if (!XKEY) $('xlStatus').textContent = '';
+  $('cfgC6').hidden = !XKEY || Store.mode !== 'firebase'; if (!XKEY) return;
+  const q = consultas(FB_PROJECT, XKEY);
+  $('cRules').textContent = regras(XKEY, ALLOWED); $('cQTh').textContent = q.AppThiago; $('cQTa').textContent = q.AppTais; $('cQEn').textContent = q.AppEntradas;
+  $('cVba').textContent = macroModulo(FB_PROJECT, XKEY); $('cVba2').textContent = macroEstaPastaDeTrabalho();
+}
+document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); toast('Copiado!'); } catch { toast('Não consegui copiar — selecione o texto e copie.'); } });
 function xlPayload() {
   const sorted_ = [...S.gastos].sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.ts || 0) - (b.ts || 0));
   const obs = (g, p) => quemOf(g) !== 'Dividido' ? '' : !g.split || (g.split.modo === 'pct' && +g.split[p] === 50) ? `dividido 50/50 de € ${brn(valOf(g))}` : g.split.modo === 'pct' ? `dividido ${+g.split[p]}% de € ${brn(valOf(g))}` : `dividido (por valor) de € ${brn(valOf(g))}`;
@@ -800,6 +811,19 @@ $('cvGo').onclick = () => enterApp(null);
 $('toCover').onclick = () => showCover();
 $('cvMap').addEventListener('click', e => { const c = e.target.closest('[data-city]')?.dataset.city; if (!c) return; const d = S.days.find(x => x.city === c); if (d) enterApp(d.date); });
 
+/* Migra gastos e entradas para o endereço compartilhado com a planilha (uma vez) */
+async function migrateTrip(k) {
+  try {
+    const [g, r, g2, r2] = await Promise.all([Store.getAll('gastos'), Store.getAll('recargas'), Store.getAll(`trips/${k}/gastos`), Store.getAll(`trips/${k}/recargas`)]);
+    const { doc, writeBatch } = Store.fs; const b = writeBatch(Store.db); let n = 0;
+    if (!g2.length) g.forEach(({ id, ...d }) => { b.set(doc(Store.db, `trips/${k}/gastos`, id), d); n++; });
+    if (!r2.length) r.forEach(({ id, ...d }) => { b.set(doc(Store.db, `trips/${k}/recargas`, id), d); n++; });
+    b.set(doc(Store.db, 'config', 'export'), { key: k, migrado: Date.now() }, { merge: true });
+    await b.commit();
+    if (n) toast(`${n} lançamentos movidos para o endereço compartilhado com a planilha.`);
+  } catch (e) { toast('Não consegui preparar a sincronização: ' + e.message); }
+}
+
 async function boot() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
   try { await Store.init(); } catch (e) { $('login').hidden = false; $('loginErr').textContent = 'Sem internet para o primeiro acesso.'; return; }
@@ -815,10 +839,23 @@ async function boot() {
     $('who').textContent = (u.displayName || '') + ' · ' + (u.email || '');
     if (Store.mode === 'local') $('syncState').textContent = 'Modo local: Firebase ainda não configurado — dados só neste aparelho.';
     Store.watch('dias', rows => { S.days = rows.map(d => ({ ...d, date: d.date || d.id, items: (d.items || []).map(x => ({ ...x })) })).sort((a, b) => a.date.localeCompare(b.date)); pickSel(); renderAll(); });
-    Store.watch('gastos', rows => { S.gastos = rows; S.gotG = true; renderAll(); });
-    Store.watch('recargas', rows => { S.recargas = rows; S.gotR = true; renderAll(); });
+    let unG = null, unR = null, first = true;
+    const startMoney = () => {
+      unG?.(); unR?.(); S.gotG = S.gotR = false;
+      unG = Store.watch('gastos', rows => { S.gastos = rows; S.gotG = true; renderAll(); });
+      unR = Store.watch('recargas', rows => { S.recargas = rows; S.gotR = true; renderAll(); });
+    };
+    if (Store.mode === 'local') startMoney();
     Store.watchDoc('config/geral', c => { if (c) { S.cfg = { ...S.cfg, ...c }; drawGastos(); } });
-    Store.watchDoc('config/export', c => { XKEY = c?.key || null; drawXL(); if (XKEY) pushXL(true); });
+    Store.watchDoc('config/export', async c => {
+      const k = c?.key || null;
+      if (k !== Store.tripKey || first) {
+        first = false; XKEY = k;
+        if (k && !c.migrado) await migrateTrip(k);
+        Store.tripKey = k; startMoney();
+      }
+      drawXL(); if (XKEY) pushXL(true);
+    });
     const h = location.hash.slice(1); if (['geral', 'roteiro', 'mapa', 'gastos', 'mais'].includes(h)) { $('app').hidden = false; show(h); } else showCover();
   });
   setInterval(() => { if (S.view === 'roteiro') drawDay(); drawTop(); }, 60000);

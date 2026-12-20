@@ -277,3 +277,6 @@ body.navmode .toast{bottom:auto;top:calc(116px + var(--st))}
 .gmv .d b{display:block}
 .gmv .d span{color:var(--mute);font-size:13px}
 .gmv .side{border:1px dashed var(--line);background:none}
+
+#cfgC6 pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;line-height:1.4;overflow:auto;max-height:200px;white-space:pre}
+#cfgC6 details{margin:8px 0}#cfgC6 summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:6px}
